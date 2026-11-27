@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+// En GitHub Actions cada compilación sube el número de versión automáticamente
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
+
+android {
+    namespace 'com.miisla.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.miisla.app'
+        minSdk 24
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    // Llave fija: todas las versiones se firman igual, así se actualiza sin borrar la anterior
+    signingConfigs {
+        release {
+            storeFile file('miisla-release.jks')
+            storePassword 'miislapr'
+            keyAlias 'miisla'
+            keyPassword 'miislapr'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
