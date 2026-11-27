@@ -265,8 +265,13 @@ function mapa(el, puntos, onTap, sel){
   if (_map){ _map.remove(); _map=null; }
   if (!window.L) { el.innerHTML='<div class="mut" style="padding:20px">Mapa no disponible</div>'; return; }
   _map = L.map(el, {zoomControl:false, attributionControl:true, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false}).setView([18.22,-66.45], 8);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd', maxZoom:18,
-    attribution:'© OpenStreetMap · © CARTO'}).addTo(_map);
+  // Mapa oscuro de Esri (no necesita llave). Si falla, se cambia al de OpenStreetMap.
+  const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_${s}/MapServer/tile/{z}/{y}/{x}`;
+  const base = L.tileLayer(esri('Base'),{maxZoom:16, attribution:'© Esri, HERE, Garmin, © OpenStreetMap'}).addTo(_map);
+  const ref = L.tileLayer(esri('Reference'),{maxZoom:16}).addTo(_map);
+  let errs = 0;
+  base.on('tileerror',()=>{ if (++errs===4 && _map){ _map.removeLayer(base); _map.removeLayer(ref);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18, attribution:'© OpenStreetMap contributors'}).addTo(_map).bringToBack(); } });
   const b=[];
   puntos.forEach(p=>{
     const on = p.id===sel;
