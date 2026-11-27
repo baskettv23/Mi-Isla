@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi Isla</title>
+<link rel="stylesheet" href="leaflet.css">
+<script src="leaflet.js"></script>
 <style>
 :root{--bg:#0c1220;--card:#151e33;--card2:#1c2742;--line:#26324f;--tx:#eef2fb;--mut:#9aa6c2;--blue:#3b82f6;--red:#ef4444;--grn:#22c55e;--yel:#eab308;--org:#f97316}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -48,7 +50,38 @@ input.search{width:100%;padding:12px 14px;border-radius:14px;border:1px solid va
 .seg button{flex:1;border:0;background:none;color:var(--mut);padding:8px;border-radius:10px;font-size:14px}
 .seg button.on{background:var(--card2);color:var(--tx);font-weight:700}
 svg.map{width:100%;height:auto;display:block}
+.btn{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:16px;font-weight:700}
+.btn:disabled{opacity:.5}
 .foot{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
+.upd{text-align:right;color:var(--mut);font-size:12px;margin:-4px 2px 8px}
+.chips,.dchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:2px}
+.chip{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:none;color:var(--tx);padding:9px 14px;border-radius:12px;font-size:14px}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip.on{background:var(--card2);border-color:var(--card2);font-weight:700}
+.dchip{flex:none;min-width:58px;border:1px solid var(--line);background:none;color:var(--tx);padding:7px 6px;border-radius:12px;font-size:14px;line-height:1.25}
+.dchip.on{background:var(--card2);border-color:var(--card2);font-weight:700;font-size:16px}
+.mapw{position:relative;height:190px;border-radius:18px;overflow:hidden;margin-bottom:12px;border:1px solid var(--line);transition:height .2s}
+.mapw.grande{height:65vh}
+.mapw #mapa{position:absolute;inset:0;background:#0f1a30}
+.mapw .exp{position:absolute;right:10px;top:10px;z-index:500;width:42px;height:42px;border-radius:50%;border:0;background:#1f2937e6;color:#fff;font-size:20px}
+.leaflet-control-attribution{font-size:10px!important;background:#000a!important;color:#ccc!important}.leaflet-control-attribution a{color:#ccc!important}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.card.sel{border-color:#3b4a6e}
+.umb{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mut)}
+.umb i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.tanks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.tank{text-align:center;padding:8px 4px;border-radius:16px;border:2px solid transparent}
+.tank.on{background:var(--card2);border-color:#5b6fd6}
+.tank b{display:block;font-size:13px;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tq{position:relative;height:72px;margin:0 10px;border-radius:10px;background:#2a3346;overflow:hidden;border:2px solid #3a4560}
+.tq .fill{position:absolute;left:0;right:0;bottom:0}
+.tq .dash{position:absolute;left:4px;right:4px;border-top:2px dashed #ffffffaa}
+.tv{font-size:14px;font-weight:700;margin-top:2px}
+.it.on{background:var(--card2);border-radius:12px}
+.rbar{position:relative;height:12px;border-radius:9px;background:#2a3346;margin-top:14px;overflow:hidden}
+.rmk{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;margin-left:-1px}
+.rlab{position:relative;height:16px;font-size:11px;color:var(--mut);margin-top:3px}
+.rlab span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -198,84 +231,235 @@ function verAlerta(i){
   <div style="padding:16px;line-height:1.5;white-space:pre-wrap">${esc(pr.headline||'')}\n\n${esc(pr.description||'')}\n\n${esc(pr.instruction||'')}</div>`);
 }
 
-// ---------- EMBALSES (USGS: mismos niveles en metros que publica la AAA) ----------
-const EMBALSES = {
- '50059000':['Carraízo','Trujillo Alto'],'50045000':['La Plata','Toa Alta'],'50039995':['Carite','Guayama'],'50047550':['Cidra','Cidra'],
- '50093045':['Patillas','Patillas'],'50076800':['Río Blanco','Naguabo'],'50071225':['Fajardo','Fajardo'],'50010800':['Guajataca','Quebradillas'],
- '50113950':['Cerrillos','Ponce'],'50111210':['Toa Vaca','Villalba'],'50111300':['Guayabal','Juana Díaz'],'50125780':['Lucchetti','Yauco'],
- '50128900':['Loco','Yauco'],'50020100':['Garzas','Adjuntas'],'50026140':['Caonillas','Utuado'],'50027100':['Dos Bocas','Utuado'],
- '50032590':['Matrullas','Orocovis'],'50141500':['Guayo','Lares'],'50146073':['Daguey','Añasco'],'50115100':['Portugués','Ponce'],
- '50106850':['Coamo','Coamo'],'50095800':['Melania','Guayama'],'50032290':['El Guineo','Villalba'],'50023110':['Vivi','Utuado'],
- '50020550':['Adjuntas','Adjuntas'],'50011088':['Regulador de Isabela','Isabela']
-};
-// Los 19 que monitorea la AAA en su informe diario
-const AAA = ['Carraízo','La Plata','Carite','Cidra','Patillas','Río Blanco','Fajardo','Guajataca','Cerrillos','Toa Vaca','Guayabal','Lucchetti','Garzas','Caonillas','Dos Bocas','Matrullas','Guayo'];
-// Umbrales confirmados (metros). Se irán completando con la tabla de la AAA.
-const UMBRAL = { 'Carraízo': {desborde:40.95} };
-
+// ---------- Utilidades para datos del USGS y mapas ----------
 function seriesUSGS(j){
-  const nd = v => v!=null && v > -99999;
+  const nd = v => v!=null && !isNaN(v) && v > -99999;
   return (j.value.timeSeries||[]).map(ts=>{
     const vals = (ts.values[0]&&ts.values[0].value||[]).map(v=>({t:Date.parse(v.dateTime), v:parseFloat(v.value)})).filter(x=>nd(x.v));
-    return {id: ts.sourceInfo.siteCode[0].value, name: ts.sourceInfo.siteName, lat: ts.sourceInfo.geoLocation.geogLocation.latitude, lon: ts.sourceInfo.geoLocation.geogLocation.longitude, vals};
+    const g = ts.sourceInfo.geoLocation.geogLocation;
+    return {id: ts.sourceInfo.siteCode[0].value, name: ts.sourceInfo.siteName, lat:g.latitude, lon:g.longitude, vals};
   }).filter(s=>s.vals.length);
 }
-function cambio(s, horas){
-  const last = s.vals[s.vals.length-1], target = last.t - horas*3600e3;
-  let prev = s.vals[0]; for (const x of s.vals){ if (x.t <= target) prev = x; else break; }
-  return {last, delta: last.v - prev.v, span: (last.t-prev.t)/3600e3};
+function valorEn(vals, t){ let r=null; for (const x of vals){ if (x.t<=t) r=x; else break; } return r; }
+function cambio(vals, horas, hasta){
+  const end = hasta!=null ? valorEn(vals, hasta) : vals[vals.length-1];
+  if (!end) return null;
+  const prev = valorEn(vals, end.t - horas*3600e3) || vals[0];
+  return {last:end, delta:end.v-prev.v};
 }
-const flecha = d => Math.abs(d) < 0.005 ? '<span class="eq">= 0.00</span>' : (d>0?`<span class="up">▲ ${d.toFixed(2)}</span>`:`<span class="dn">▼ ${Math.abs(d).toFixed(2)}</span>`);
+const flecha = (d,u) => d==null?'':Math.abs(d)<0.005 ? `<span class="eq">– ${u?'0.00 '+u:''}</span>` : (d>0?`<span class="up">▲ ${Math.abs(d).toFixed(2)}${u?' '+u:''}</span>`:`<span class="dn">▼ ${Math.abs(d).toFixed(2)}${u?' '+u:''}</span>`);
+function spark(vals, color, w=90, h=26, lines){
+  if (!vals || vals.length<2) return '';
+  let lo=Math.min(...vals.map(v=>v.v)), hi=Math.max(...vals.map(v=>v.v));
+  (lines||[]).forEach(l=>{ lo=Math.min(lo,l.v); hi=Math.max(hi,l.v); });
+  if (hi-lo<0.02){ hi+=0.01; lo-=0.01; }
+  const t0=vals[0].t, t1=vals[vals.length-1].t||t0+1;
+  const X=t=>((t-t0)/(t1-t0||1)*(w-4)+2).toFixed(1), Y=v=>(h-2-(v-lo)/(hi-lo)*(h-4)).toFixed(1);
+  const step=Math.max(1,Math.floor(vals.length/120));
+  const pts=vals.filter((_,i)=>i%step===0||i===vals.length-1).map(x=>X(x.t)+','+Y(x.v)).join(' ');
+  const ls=(lines||[]).map(l=>`<line x1="0" x2="${w}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="${l.c}" stroke-dasharray="4 3" stroke-width="1"/><text x="${w-2}" y="${Y(l.v)-2}" fill="${l.c}" font-size="9" text-anchor="end">${esc(l.n)}</text>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" style="display:block">${ls}<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+let _map = null;
+function mapa(el, puntos, onTap, sel){
+  if (_map){ _map.remove(); _map=null; }
+  if (!window.L) { el.innerHTML='<div class="mut" style="padding:20px">Mapa no disponible</div>'; return; }
+  _map = L.map(el, {zoomControl:false, attributionControl:true, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false}).setView([18.22,-66.45], 8);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd', maxZoom:18,
+    attribution:'© OpenStreetMap · © CARTO'}).addTo(_map);
+  const b=[];
+  puntos.forEach(p=>{
+    const on = p.id===sel;
+    L.circleMarker([p.lat,p.lon],{radius:on?11:7, color:on?'#fff':'#0008', weight:on?3:1, fillColor:p.color, fillOpacity:.95})
+      .addTo(_map).on('click',()=>onTap(p.id));
+    b.push([p.lat,p.lon]);
+  });
+  const s = puntos.find(p=>p.id===sel);
+  if (s) _map.setView([s.lat,s.lon], 11);
+  else if (b.length>1) _map.fitBounds(b,{padding:[18,18]});
+  else if (b.length===1) _map.setView(b[0], 11);
+}
+function toggleMapa(){ const w=document.getElementById('mapw'); w.classList.toggle('grande'); setTimeout(()=>_map&&_map.invalidateSize(),250); }
+const mapaHTML = `<div class="mapw" id="mapw"><div id="mapa"></div><button class="exp" onclick="toggleMapa()">⤢</button></div>`;
+function chips(items, act, fn){
+  return `<div class="chips">${items.map(c=>`<button class="chip ${act===c.k?'on':''}" onclick="${fn}('${c.k}')">${c.color?`<i style="background:${c.color}"></i>`:''}${esc(c.n)}${c.cnt!=null?' · '+c.cnt:''}</button>`).join('')}</div>`;
+}
+const actualizado = t => `<div class="upd">Actualizado ${t?hora(t):'—'}</div>`;
 
-let embFiltro = store.get('embFiltro','aaa');
+// ---------- EMBALSES (USGS: las mismas lecturas en metros que usa la AAA) ----------
+// Los 19 del informe diario de la AAA
+const EMB = {
+ '50026140':['Caonillas','Utuado'],'50039995':['Carite','Guayama'],'50059000':['Carraízo','Trujillo Alto'],'50113950':['Cerrillos','Ponce'],
+ '50047550':['Cidra','Cidra'],'50027100':['Dos Bocas','Arecibo'],'50032290':['El Guineo','Orocovis'],'50071225':['Fajardo','Fajardo'],
+ '50020100':['Garzas','Adjuntas'],'50010800':['Guajataca','Quebradillas'],'50111300':['Guayabal','Juana Díaz'],'50141500':['Guayo','Lares'],
+ '50045000':['La Plata','Comerío'],'50128900':['Loco','Yauco'],'50125780':['Lucchetti','Yauco'],'50032590':['Matrullas','Orocovis'],
+ '50093045':['Patillas','Patillas'],'50076800':['Río Blanco','Naguabo'],'50111210':['Toa Vaca','Villalba']
+};
+// Fases de la AAA, de arriba hacia abajo
+const FASES = [
+ {k:'D', n:'Desborde', c:'#8b5cf6'},
+ {k:'S', n:'Seguridad', c:'#84cc16'},
+ {k:'O', n:'Observación', c:'#0ea5e9'},
+ {k:'A', n:'Ajustes', c:'#facc15'},
+ {k:'C', n:'Control', c:'#ef4444'}
+];
+// Nivel (m) donde EMPIEZA cada fase. Solo los confirmados; los que faltan se completan con la tabla de la AAA.
+const UMB = {
+ 'Carraízo':{D:40.95,S:39.70,O:38.00,A:37.00}, 'La Plata':{D:51.00,O:44.90,A:40.50}, 'Cidra':{O:400.23}, 'Toa Vaca':{S:147.00},
+ 'Carite':{D:542.94}, 'Dos Bocas':{D:89.92}, 'El Guineo':{D:902.21}, 'Guayo':{D:445.01}, 'Matrullas':{D:736.09}, 'Río Blanco':{D:28.75},
+ 'Caonillas':{S:248.00}, 'Cerrillos':{S:160.90}, 'Fajardo':{S:48.30}, 'Garzas':{S:733.04}, 'Guajataca':{S:194.00},
+ 'Guayabal':{S:102.72}, 'Loco':{S:69.49}, 'Lucchetti':{S:170.69}, 'Patillas':{S:62.18}
+};
+function fase(n, v){
+  const u = UMB[n]||{};
+  for (const f of FASES){ if (u[f.k]!=null && v>=u[f.k]) return f; }
+  // Por debajo de todo lo conocido: la fase siguiente al umbral más bajo que conocemos
+  const idx = FASES.map((f,i)=>u[f.k]!=null?i:-1).filter(i=>i>=0).pop();
+  return idx!=null && idx<FASES.length-1 ? FASES[idx+1] : null;
+}
+function llenado(n, v, vals){
+  const u = UMB[n]||{}, known = FASES.map(f=>u[f.k]).filter(x=>x!=null);
+  const top = u.D ?? Math.max(...known, ...vals.map(x=>x.v)) + 0.3;
+  const bot = (u.C ?? u.A ?? Math.min(...known, ...vals.map(x=>x.v))) - 2;
+  return {pct: Math.max(3, Math.min(100, (v-bot)/(top-bot)*100)), dash: u.D!=null ? 100*(u.D-bot)/(top-bot) : null};
+}
+let embDia = 0, embFase = 'todos', embSel = null, embData = null, embT = null;
 async function embalses(){
-  loading();
-  let data;
-  try { data = await cached('emb', 15*60e3, ()=>getJSON('https://waterservices.usgs.gov/nwis/iv/?format=json&stateCd=pr&siteType=LK&parameterCd=72376&period=P2D&siteStatus=active').then(seriesUSGS)); }
+  if (!embData) loading();
+  try { embData = await cached('emb', 15*60e3, ()=>getJSON('https://waterservices.usgs.gov/nwis/iv/?format=json&sites='+Object.keys(EMB).join(',')+'&parameterCd=72376&period=P9D').then(seriesUSGS)); embT = cache.emb.t; }
   catch(e){ return fail(e,'embalses'); }
-  if (tab!=='embalses') return;
-  let rows = data.filter(s=>EMBALSES[s.id]).map(s=>{ const c=cambio(s,24); return {...c, n:EMBALSES[s.id][0], m:EMBALSES[s.id][1]}; });
-  if (embFiltro==='aaa') rows = rows.filter(r=>AAA.includes(r.n));
-  rows.sort((a,b)=>a.n.localeCompare(b.n,'es'));
-  const prio = ['Carraízo','La Plata']; rows.sort((a,b)=>(prio.indexOf(b.n)>-1)-(prio.indexOf(a.n)>-1));
-  const bajan = rows.filter(r=>r.delta<-0.005).length, suben = rows.filter(r=>r.delta>0.005).length;
-  $main.innerHTML = `<div class="seg"><button class="${embFiltro==='aaa'?'on':''}" onclick="setEmb('aaa')">Los de la AAA</button><button class="${embFiltro==='all'?'on':''}" onclick="setEmb('all')">Todos</button></div>
-  <div class="card row" style="justify-content:space-around;text-align:center"><div><b class="up" style="font-size:24px">${suben}</b><div class="mut">suben</div></div><div><b class="dn" style="font-size:24px">${bajan}</b><div class="mut">bajan</div></div><div><b style="font-size:24px">${rows.length-suben-bajan}</b><div class="mut">igual</div></div></div>
-  <div class="card list">${rows.map(r=>{
-    const u = UMBRAL[r.n]; let extra = '';
-    if (u && u.desborde){ const f = u.desborde - r.last.v; extra = f>0 ? `<div class="mut">A ${f.toFixed(2)} m del desborde (${u.desborde})</div>` : `<div class="mut" style="color:#a78bfa">En desborde</div>`; }
-    return `<div class="it"><div style="font-size:26px">💧</div><div class="nm"><b>${esc(r.n)}</b><div class="mut">${esc(r.m)} · ${hace(r.last.t)}</div>${extra}</div><div class="val">${r.last.v.toFixed(2)} m<div style="font-size:13px">${flecha(r.delta)}</div></div></div>`;
-  }).join('')}</div>
-  <div class="foot">Nivel en metros sobre el nivel del mar y cambio en 24 horas.<br>Datos: USGS (las mismas lecturas que usa la AAA).</div>`;
+  if (tab==='embalses') pintaEmb();
 }
-function setEmb(v){ embFiltro=v; store.set('embFiltro',v); embalses(); }
+function pintaEmb(){
+  // Día escogido: hoy = última lectura; otro día = lectura de las 5:00 a.m. (hora del informe de la AAA)
+  const hoy0 = new Date(); hoy0.setHours(5,0,0,0);
+  const hasta = embDia===0 ? null : hoy0.getTime() - embDia*86400e3;
+  let rows = embData.filter(s=>EMB[s.id]).map(s=>{
+    const c = cambio(s.vals, 24, hasta); if (!c) return null;
+    const n = EMB[s.id][0], f = fase(n, c.last.v);
+    const desde = (hasta ?? c.last.t) - 7*86400e3;
+    return {id:s.id, n, m:EMB[s.id][1], lat:s.lat, lon:s.lon, ...c, f, vals:s.vals.filter(x=>x.t>=desde && x.t<=(hasta ?? Infinity))};
+  }).filter(Boolean).sort((a,b)=>a.n.localeCompare(b.n,'es'));
+  const cnt = k => rows.filter(r=>(r.f?r.f.k:'?')===k).length;
+  const ch = [{k:'todos',n:'Todos'}].concat(FASES.map(f=>({k:f.k,n:f.n,color:f.c,cnt:cnt(f.k)})).filter(c=>c.cnt), cnt('?')?[{k:'?',n:'Sin fase',color:'#64748b',cnt:cnt('?')}]:[]);
+  const vis = embFase==='todos' ? rows : rows.filter(r=>(r.f?r.f.k:'?')===embFase);
+  if (!embSel || !rows.find(r=>r.id===embSel)) embSel = (rows.find(r=>r.n==='Carraízo')||rows[0]||{}).id;
+  const s = rows.find(r=>r.id===embSel);
+  const dias = ['dom','lun','mar','mié','jue','vie','sáb'];
+  let dchips = ''; for (let i=6;i>=0;i--){ const d=new Date(Date.now()-i*86400e3); dchips += `<button class="dchip ${embDia===i?'on':''}" onclick="setEmbDia(${i})">${i===0?'Hoy':`${dias[d.getDay()]}<br>${d.getDate()}`}</button>`; }
+  const color = r => r.f ? r.f.c : '#64748b';
+  let det = '';
+  if (s){
+    const u = UMB[s.n]||{};
+    const lines = FASES.filter(f=>u[f.k]!=null).map(f=>({v:u[f.k], c:f.c, n:f.n}));
+    det = `<div class="card sel">
+      <div class="row"><i class="dot" style="background:${color(s)}"></i><div class="nm" style="flex:1"><b style="font-size:19px">${esc(s.n)} · ${esc(s.m)}</b>
+      <div style="font-size:26px;font-weight:800;margin-top:2px">${s.last.v.toFixed(2)} m <span style="font-size:17px;font-weight:600">${flecha(s.delta,'m')}</span></div></div>
+      <span class="pill" style="background:${color(s)};color:#111;font-size:15px">${s.f?s.f.n:'Sin fase'}</span></div>
+      <div style="margin-top:10px">${spark(s.vals, color(s), 300, 110, lines)}</div>
+      <div class="mut" style="margin-top:6px">Últimos 7 días · lectura ${hace(s.last.t)}</div>
+      ${lines.length?`<div class="umb">${FASES.map(f=>u[f.k]!=null?`<span><i style="background:${f.c}"></i>${f.n} desde ${u[f.k].toFixed(2)} m</span>`:'').join('')}</div>`:''}
+    </div>`;
+  }
+  $main.innerHTML = `${actualizado(embT)}<div class="dchips">${dchips}</div>${chips(ch, embFase, 'setEmbFase')}${mapaHTML}${det}
+  <div class="tanks">${vis.map(r=>{ const l=llenado(r.n, r.last.v, r.vals);
+    return `<div class="tank ${r.id===embSel?'on':''}" onclick="selEmb('${r.id}')"><div class="tq"><div class="fill" style="height:${l.pct}%;background:${color(r)}"></div>${l.dash!=null?`<div class="dash" style="bottom:${Math.min(97,l.dash)}%"></div>`:''}</div>
+    <b>${esc(r.n)}</b>${spark(r.vals, color(r), 80, 22)}<div class="tv">${r.last.v.toFixed(1)} ${r.delta>0.005?'<span class="up">▲</span>':r.delta<-0.005?'<span class="dn">▼</span>':'<span class="eq">–</span>'}</div></div>`; }).join('')}</div>
+  <div class="foot">Nivel en metros y cambio en 24 horas. Lecturas del USGS (las mismas del informe de la AAA).<br>Fases según los umbrales de la AAA.</div>`;
+  const dch=document.querySelector('.dchips'); if (dch) dch.scrollLeft=9999;
+  mapa(document.getElementById('mapa'), rows.map(r=>({id:r.id, lat:r.lat, lon:r.lon, color:color(r)})), selEmb, embSel);
+}
+function setEmbDia(d){ embDia=d; pintaEmb(); }
+function setEmbFase(k){ embFase=k; pintaEmb(); }
+function selEmb(id){ embSel=id; pintaEmb(); window.scrollTo({top:0,behavior:'smooth'}); }
 
-// ---------- RÍOS (USGS, altura del agua en pies) ----------
-let rioQ = '';
-function nombreRio(s){
-  let n = s.replace(/,?\s*PR\.?$/i,'').replace(/\bNR\b/g,'NEAR').replace(/\bBLW\b/g,'BELOW').replace(/\bABV\b/g,'ABOVE');
-  n = n.replace(/\bAT\b/g,'en').replace(/\bNEAR\b/g,'cerca de').replace(/\bBELOW\b/g,'abajo de').replace(/\bABOVE\b/g,'arriba de').replace(/\bRIO\b/g,'Río').replace(/\bQDA\b|\bQUEBRADA\b/g,'Quebrada').replace(/\bHWY\b/g,'carr.').replace(/\bBO\b/g,'Bo.');
-  n = titleCase(n).replace(/\bRío\b/gi,'Río').replace(/\bCerca De\b/gi,'cerca de').replace(/\bAbajo De\b/gi,'abajo de').replace(/\bArriba De\b/gi,'arriba de');
-  return n.replace(/Loiza/g,'Loíza').replace(/Anasco/g,'Añasco').replace(/Bayamon/g,'Bayamón').replace(/Manati/g,'Manatí').replace(/Mayaguez/g,'Mayagüez').replace(/Rio /g,'Río ');
-}
+// ---------- RÍOS (Servicio Nacional de Meteorología: niveles y categorías de inundación) ----------
+const CATS = {
+  major:{n:'Inundación mayor',c:'#a855f7',o:0}, moderate:{n:'Inundación moderada',c:'#dc2626',o:1}, minor:{n:'Inundación menor',c:'#f97316',o:2},
+  action:{n:'Nivel de acción',c:'#eab308',o:3}, no_flooding:{n:'Normal',c:'#84cc16',o:4}, low_threshold:{n:'Nivel bajo',c:'#b08060',o:5},
+  not_defined:{n:'Sin categorías',c:'#38bdf8',o:6}, obs_not_current:{n:'Sin datos recientes',c:'#64748b',o:7}, out_of_service:{n:'Fuera de servicio',c:'#475569',o:8}
+};
+const cat = k => CATS[k] || CATS.obs_not_current;
+let rioQ='', rioCat='todos', rioSel=null, rioData=null, rioT=null, rioAbiertos={};
+function detCache(){ return store.get('nwpsDet',{}); }
 async function rios(){
-  loading();
-  let data;
-  try { data = await cached('rios', 10*60e3, ()=>getJSON('https://waterservices.usgs.gov/nwis/iv/?format=json&stateCd=pr&siteType=ST&parameterCd=00065&period=PT6H&siteStatus=active').then(seriesUSGS)); }
+  if (!rioData) loading();
+  let g;
+  try { g = await cached('nwps', 10*60e3, ()=>getJSON('https://api.water.noaa.gov/nwps/v1/gauges?bbox.xmin=-67.95&bbox.ymin=17.85&bbox.xmax=-65.2&bbox.ymax=18.55&srid=EPSG_4326').then(j=>j.gauges||j)); rioT = cache.nwps.t; }
   catch(e){ return fail(e,'rios'); }
-  if (tab!=='rios') return;
-  window._rios = data.map(s=>({...cambio(s,3), n:nombreRio(s.name)})).filter(r=>Date.now()-r.last.t < 12*3600e3);
-  $main.innerHTML = `<input class="search" placeholder="Buscar río o pueblo…" value="${esc(rioQ)}" oninput="rioQ=this.value;pintaRios()"><div id="rl"></div>
-  <div class="foot">Altura del agua en pies y cambio en las últimas 3 horas. Los que más suben salen primero.<br>Datos: USGS</div>`;
-  pintaRios();
+  rioData = g.filter(x=>x.state&&x.state.abbreviation==='PR' && !/^lago\b|reservoir|embalse/i.test(x.name));
+  if (tab==='rios') pintaRios();
+  // Umbrales, pueblo e id del USGS de cada sensor (se guardan una semana)
+  const dc = detCache(), falta = rioData.filter(x=>!dc[x.lid] || Date.now()-dc[x.lid].t > 7*86400e3);
+  let hechos = 0;
+  await Promise.all(falta.map(x=>getJSON('https://api.water.noaa.gov/nwps/v1/gauges/'+x.lid).then(d=>{
+    const c = (d.flood&&d.flood.categories)||{}, st = k => c[k]&&c[k].stage>0 ? c[k].stage : null;
+    dc[x.lid] = {t:Date.now(), county:d.county||'', usgs:d.usgsId||'', low:d.lowThreshold&&d.lowThreshold.value>0?d.lowThreshold.value:null,
+      action:st('action'), minor:st('minor'), moderate:st('moderate'), major:st('major')};
+    if (++hechos % 15 === 0){ store.set('nwpsDet',dc); if (tab==='rios') pintaRios(); }
+  }).catch(()=>{})));
+  store.set('nwpsDet',dc);
+  // Cambio en 3 horas y gráfica de 12 horas (USGS)
+  try {
+    const ser = await cached('riosUsgs', 10*60e3, ()=>getJSON('https://waterservices.usgs.gov/nwis/iv/?format=json&stateCd=pr&siteType=ST&parameterCd=00065&period=PT12H&siteStatus=active').then(seriesUSGS));
+    window._rioSer = Object.fromEntries(ser.map(s=>[s.id,s.vals]));
+  } catch(e){}
+  if (tab==='rios') pintaRios();
+}
+function nombreRio(s){ return s.replace(/\bRio\b/g,'Río').replace(/\bnr\b|\bnear\b/gi,'cerca de').replace(/\bat\b/gi,'en').replace(/\babv\b|\babove\b/gi,'arriba de').replace(/\bblw\b|\bbelow\b/gi,'abajo de').replace(/\bQda\b|\bQuebrada\b/gi,'Quebrada').replace(/\bHwy\b/gi,'carr.').replace(/\bDe\b/g,'de').replace(/\bDel\b/g,'del').replace(/\bLa\b(?= [a-z])/g,'la').replace(/Loiza/g,'Loíza').replace(/Anasco/g,'Añasco').replace(/Bayamon/g,'Bayamón').replace(/Manati/g,'Manatí').replace(/Mayaguez/g,'Mayagüez').replace(/Cayey/g,'Cayey').replace(/Guanajibo/g,'Guanajibo'); }
+function rioDe(s){ const m = nombreRio(s).split(/ (en|cerca de|arriba de|abajo de) /)[0]; return m.trim(); }
+function barraRio(r){
+  const d = r.d; if (!d || (!d.action && !d.minor)) return '';
+  const marks = [['low',d.low,'#b08060'],['action',d.action,'#eab308'],['minor',d.minor,'#f97316'],['moderate',d.moderate,'#dc2626'],['major',d.major,'#a855f7']].filter(m=>m[1]);
+  const top = (d.major||d.moderate||d.minor||d.action)*1.15, P = v => Math.min(100, v/top*100).toFixed(1);
+  let segs = '', prev = 0;
+  const pts = [0,...marks.map(m=>m[1]),top];
+  for (let i=0;i<pts.length-1;i++){ const c = i===0?'#3f4a5f':marks[i-1][2]; segs += `<div style="position:absolute;left:${P(pts[i])}%;width:${P(pts[i+1])-P(pts[i])}%;top:0;bottom:0;background:${c};opacity:.55"></div>`; }
+  return `<div class="rbar">${segs}<div style="position:absolute;left:0;top:0;bottom:0;width:${P(r.v)}%;background:${r.cat.c};border-radius:9px"></div><div class="rmk" style="left:${P(r.v)}%"></div></div>
+  <div class="rlab">${marks.filter(m=>m[0]!=='low').map(m=>`<span style="left:${P(m[1])}%">${m[1]} ft</span>`).join('')}</div>`;
 }
 function pintaRios(){
+  const dc = detCache(), ser = window._rioSer||{};
   const q = rioQ.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-  const rows = window._rios.filter(r=>!q || r.n.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)).sort((a,b)=>b.delta-a.delta);
-  const crec = rows.filter(r=>r.delta>=0.5).length;
-  document.getElementById('rl').innerHTML = (crec?`<div class="card alert"><b>🌊 ${crec} río${crec>1?'s':''} subiendo rápido</b><div class="mut">Medio pie o más en 3 horas</div></div>`:'') +
-   `<div class="card list">${rows.map(r=>`<div class="it"><div style="font-size:24px">${r.delta>=0.5?'🔺':'🌊'}</div><div class="nm"><b>${esc(r.n)}</b><div class="mut">${hace(r.last.t)}</div></div><div class="val">${r.last.v.toFixed(2)} pies<div style="font-size:13px">${flecha(r.delta)}</div></div></div>`).join('') || '<div class="mut">Nada encontrado</div>'}</div>`;
+  let rows = rioData.map(x=>{
+    const o = x.status&&x.status.observed||{}, d = dc[x.lid], vals = d&&d.usgs ? ser[d.usgs] : null;
+    const ch = vals ? cambio(vals,3) : null;
+    return {id:x.lid, n:nombreRio(x.name), rio:rioDe(x.name), lat:x.latitude, lon:x.longitude, v:o.primary, t:Date.parse(o.validTime), cat:cat(o.floodCategory), k:o.floodCategory, d, county:d?d.county:'', vals, delta:ch?ch.delta:null};
+  }).filter(r=>r.v!=null && r.v>-999);
+  const cnt = k => rows.filter(r=>r.cat===cat(k)).length;
+  const ch = [{k:'todos',n:'Todos'}].concat(Object.keys(CATS).map(k=>({k, n:CATS[k].n, color:CATS[k].c, cnt:cnt(k)})).filter(c=>c.cnt));
+  let vis = rioCat==='todos' ? rows : rows.filter(r=>r.cat===cat(rioCat));
+  if (q) vis = vis.filter(r=>(r.n+' '+r.county).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q));
+  vis.sort((a,b)=>a.cat.o-b.cat.o || (b.delta??0)-(a.delta??0));
+  if (!rioSel || !rows.find(r=>r.id===rioSel)) rioSel = (vis[0]||rows[0]||{}).id;
+  const s = rows.find(r=>r.id===rioSel);
+  const linea = r => `${r.v.toFixed(2)} ft${r.delta!=null?' · '+flecha(r.delta,'ft')+' en 3h':''}`;
+  let det = '';
+  if (s){
+    const d = s.d||{}, sig = s.v < (d.action||Infinity) ? (d.action?`Nivel de acción a ${d.action.toFixed(2)} ft`:'') : s.v < (d.minor||Infinity) ? `Inundación menor a ${d.minor} ft` : s.v < (d.moderate||Infinity) ? `Inundación moderada a ${d.moderate} ft` : d.major&&s.v<d.major ? `Inundación mayor a ${d.major} ft` : '';
+    det = `<div class="card sel"><div class="row"><i class="dot" style="background:${s.cat.c}"></i><div class="nm" style="flex:1"><b style="font-size:18px;white-space:normal">${esc(s.n)}${s.county?' · '+esc(s.county):''}</b>
+      <div style="font-size:20px;margin-top:4px">${linea(s)}</div>${sig?`<div class="mut" style="font-size:14px">${sig}</div>`:''}</div>
+      <span class="pill" style="background:${s.cat.c};color:#111;font-size:14px">${s.cat.n}</span></div>
+      ${barraRio(s)}${s.vals?`<div style="margin-top:12px">${spark(s.vals, s.cat.c, 300, 70)}</div><div class="mut">Últimas 12 horas · lectura ${hace(s.t)}</div>`:`<div class="mut" style="margin-top:8px">Lectura ${hace(s.t)}</div>`}</div>`;
+  }
+  // Agrupa los sensores del mismo río
+  const grupos = []; const gi = {};
+  vis.forEach(r=>{ if (gi[r.rio]==null){ gi[r.rio]=grupos.length; grupos.push({rio:r.rio, it:[]}); } grupos[gi[r.rio]].it.push(r); });
+  const item = (r,sub) => `<div class="it ${r.id===rioSel?'on':''}" onclick="selRio('${r.id}')" style="${sub?'padding-left:18px':''}"><i class="dot" style="background:${r.cat.c}"></i><div class="nm"><b>${esc(sub?r.n.replace(r.rio,'').replace(/^ (en|cerca de|arriba de|abajo de) /,'').trim()||r.n:r.n)}${r.county?' · '+esc(r.county):''}</b><div class="mut">${linea(r)}</div></div><span class="pill" style="background:${r.cat.c};color:#111">${r.cat.n}</span></div>`;
+  const lista = grupos.map(g=>{
+    if (g.it.length===1) return item(g.it[0]);
+    const w = g.it[0], open = rioAbiertos[g.rio] || !!q;
+    return `<div class="it" onclick="abrirRio('${esc(g.rio).replace(/'/g,"\\'")}')"><i class="dot" style="background:${w.cat.c}"></i><div class="nm"><b>${esc(g.rio)} <span class="mut" style="display:inline">· ${g.it.length} sensores</span></b></div><span class="pill" style="background:${w.cat.c};color:#111">${w.cat.n}</span><span style="margin-left:6px">${open?'▴':'▾'}</span></div>${open?g.it.map(r=>item(r,true)).join(''):''}`;
+  }).join('');
+  $main.innerHTML = `${actualizado(rioT)}<input class="search" placeholder="🔍 Buscar río o pueblo" value="${esc(rioQ)}" oninput="rioQ=this.value;clearTimeout(window._rq);window._rq=setTimeout(pintaRios,250)">
+  ${chips(ch, rioCat, 'setRioCat')}${mapaHTML}${det}<div class="card list">${lista||'<div class="mut">Nada encontrado</div>'}</div>
+  <div class="foot">Niveles y categorías: Servicio Nacional de Meteorología. Cambio en 3 horas: USGS.</div>`;
+  const inp = document.querySelector('.search'); if (q && document.activeElement!==inp){ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); }
+  mapa(document.getElementById('mapa'), vis.map(r=>({id:r.id, lat:r.lat, lon:r.lon, color:r.cat.c})), selRio, rioSel);
 }
+function setRioCat(k){ rioCat=k; pintaRios(); }
+function selRio(id){ rioSel=id; pintaRios(); window.scrollTo({top:0,behavior:'smooth'}); }
+function abrirRio(g){ rioAbiertos[g]=!rioAbiertos[g]; pintaRios(); }
 
 // ---------- SISMOS (USGS, incluye lo de la Red Sísmica de PR) ----------
 let sisDias = store.get('sisDias',7);
@@ -316,6 +500,9 @@ function openAjustes(){
   <div style="padding:14px">
     <div class="card" onclick="elegirPueblo()"><div class="row"><div style="font-size:28px">📍</div><div class="nm" style="flex:1"><b>Mi pueblo</b><div class="mut">${esc(pueblo)}</div></div><div>›</div></div></div>
     <div class="card"><b>Unidades</b><div class="seg" style="margin:10px 0 0"><button class="${unidad==='F'?'on':''}" onclick="setU('F')">°F y mph</button><button class="${unidad==='C'?'on':''}" onclick="setU('C')">°C y km/h</button></div></div>
+    <div class="card"><div class="row"><div style="font-size:28px">🔄</div><div class="nm" style="flex:1"><b>Actualizar la app</b><div class="mut" id="upInfo">Versión instalada: ${esc(v)}</div></div></div>
+      <div id="upBar" style="display:none;height:8px;background:var(--card2);border-radius:9px;margin-top:10px;overflow:hidden"><div id="upFill" style="height:100%;width:0;background:var(--blue)"></div></div>
+      <button class="btn" id="upBtn" onclick="buscarUpd()">Buscar actualización</button></div>
     <div class="foot">Mi Isla v${esc(v)}</div>
   </div>`);
 }
@@ -326,6 +513,39 @@ function elegirPueblo(){
   const on = document.querySelector('.pueblo.on'); if (on) on.scrollIntoView({block:'center'});
 }
 function setPueblo(n){ pueblo=n; store.set('pueblo',n); closeModal(); go('tiempo'); }
+
+// ---------- Actualizar (desde Releases de GitHub) ----------
+const REPO = 'baskettv23/Mi-Isla';
+let UPD = null;
+async function buscarUpd(){
+  const info = document.getElementById('upInfo'), btn = document.getElementById('upBtn');
+  if (UPD) return instalarUpd();
+  info.textContent = 'Buscando…'; btn.disabled = true;
+  try {
+    const d = await getJSON(`https://api.github.com/repos/${REPO}/releases/latest`);
+    const n = parseInt(String(d.tag_name).split('.').pop(),10);
+    const cur = (window.Android&&Android.versionCode)?Android.versionCode():0;
+    const apk = (d.assets||[]).find(a=>/\.apk$/i.test(a.name));
+    if (n > cur && apk){ UPD = {url:apk.browser_download_url, v:d.tag_name}; info.textContent = `Hay una versión nueva: ${d.tag_name}`; btn.textContent = 'Instalar '+d.tag_name; }
+    else { info.textContent = '✅ Ya tienes la versión más reciente'; btn.textContent = 'Buscar otra vez'; }
+  } catch(e){ info.textContent = 'No se pudo buscar: '+e.message; }
+  btn.disabled = false;
+}
+function instalarUpd(){
+  if (!(window.Android&&Android.installUpdate)) return;
+  document.getElementById('upBar').style.display='block';
+  document.getElementById('upInfo').textContent='Descargando…';
+  document.getElementById('upBtn').disabled = true;
+  Android.installUpdate(UPD.url);
+}
+window.onUpdate = p=>{
+  const info = document.getElementById('upInfo'), fill = document.getElementById('upFill'), btn = document.getElementById('upBtn');
+  if (!info) return;
+  if (p===-2){ info.textContent='Permite "Instalar apps desconocidas" para Mi Isla y vuelve a tocar Instalar.'; btn.disabled=false; }
+  else if (p===-1){ info.textContent='Falló la descarga. Inténtalo otra vez.'; btn.disabled=false; }
+  else if (p===101){ fill.style.width='100%'; info.textContent='Listo, confirma la instalación.'; btn.disabled=false; }
+  else { fill.style.width=p+'%'; info.textContent=`Descargando… ${p}%`; }
+};
 
 // ---------- Navegación ----------
 let tab = 'tiempo';

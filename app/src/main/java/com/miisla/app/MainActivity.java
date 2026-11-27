@@ -5,7 +5,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -92,6 +94,29 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionName() { return BuildConfig.VERSION_NAME; }
+
+        @JavascriptInterface
+        public int versionCode() { return BuildConfig.VERSION_CODE; }
+
+        @JavascriptInterface
+        public void installUpdate(String apkUrl) {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                // Hay que permitir "instalar apps desconocidas" para esta app una sola vez
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (ActivityNotFoundException ignored) { }
+                });
+                sendUpdate(-2);
+                return;
+            }
+            new Thread(() -> Updater.run(MainActivity.this, apkUrl, MainActivity.this::sendUpdate)).start();
+        }
+    }
+
+    private void sendUpdate(int p) {
+        runOnUiThread(() -> web.evaluateJavascript("window.onUpdate && window.onUpdate(" + p + ")", null));
     }
 
     @Override
