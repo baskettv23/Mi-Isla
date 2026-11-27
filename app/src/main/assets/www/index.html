@@ -104,22 +104,32 @@ nav button span{font-size:21px!important}
 .ball.wild b{margin-top:-6px}.ball.wild small{position:absolute;bottom:-9px;font-size:10px;color:#fff;border-radius:8px;padding:0 5px;text-decoration:none;font-weight:800}
 .lrow .balls{flex-wrap:nowrap;gap:6px}.lrow .ball{width:42px;height:42px;font-size:19px}
 .ball.empty{background:none;border:3px dashed;box-shadow:none}
+a.nt{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;color:var(--tx);text-decoration:none}
+a.nt b{display:block;font-size:16px;line-height:1.3;margin:4px 0;white-space:normal}
+a.nt img{width:96px;height:72px;object-fit:cover;border-radius:10px;flex:none;background:var(--card2)}
+a.nt.big{flex-direction:column;padding:0;overflow:hidden}a.nt.big img{width:100%;height:190px;border-radius:0}a.nt.big .ntb{padding:12px}a.nt.big b{font-size:19px}
+.src{display:inline-block;font-size:11px;font-weight:800;color:#fff;padding:2px 7px;border-radius:6px}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.pgrid div{background:var(--card2);border-radius:12px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}.pgrid b{font-size:15px}
+.mareas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mareas div{background:var(--card2);border-radius:12px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;font-size:13px}.mareas b{font-size:15px}
+.card.mas{display:flex;align-items:center;gap:14px;padding:16px}.card.mas b{font-size:20px}
+.mi{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;flex:none}
+.chev{width:36px;height:36px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:22px}
 </style>
 </head>
 <body>
 <header>
-  <img src="logo.png" alt="" style="width:40px;height:40px">
-  <h1>Mi <b>Isla</b></h1>
+  <button class="icon-btn" id="atras" style="display:none" onclick="go('mas')">←</button>
+  <img src="logo.png" alt="" id="hlogo" style="width:40px;height:40px">
+  <h1 id="htit">Mi <b>Isla</b></h1>
   <button class="icon-btn" onclick="openAjustes()" aria-label="Ajustes">⚙️</button>
 </header>
 <main id="main"></main>
 <nav id="nav">
   <button data-t="tiempo"><span>🌤️</span>Tiempo</button>
-  <button data-t="embalses"><span>💧</span>Embalses</button>
-  <button data-t="rios"><span>🌊</span>Ríos</button>
-  <button data-t="sismos"><span>📈</span>Sismos</button>
-  <button data-t="gasolina"><span>⛽</span>Gasolina</button>
+  <button data-t="noticias"><span>📰</span>Noticias</button>
   <button data-t="loteria"><span>🎱</span>Lotería</button>
+  <button data-t="gasolina"><span>⛽</span>Gasolina</button>
+  <button data-t="mas"><span>🧩</span>Más</button>
 </nav>
 <div class="modal" id="modal"></div>
 
@@ -651,6 +661,151 @@ function pintaLot(){
   }).join('') + `<div class="foot">Sorteos de Pega: 2:00 p.m. y 9:00 p.m. todos los días.<br>Verifica siempre tu boleto con la Lotería Electrónica.<br>Datos: LotteryUSA</div>`;
 }
 
+// ---------- NOTICIAS (RSS de los periódicos de Puerto Rico) ----------
+const FUENTES = [
+ {k:'end', n:'El Nuevo Día', c:'#e11d48', u:'https://www.elnuevodia.com/arc/outboundfeeds/rss/?outputType=xml'},
+ {k:'ph', n:'Primera Hora', c:'#f59e0b', u:'https://www.primerahora.com/arc/outboundfeeds/rss/?outputType=xml'},
+ {k:'metro', n:'Metro', c:'#16a34a', u:'https://www.metro.pr/arc/outboundfeeds/rss/?outputType=xml'},
+ {k:'noticel', n:'NotiCel', c:'#2563eb', u:'https://www.noticel.com/rss/'},
+ {k:'vocero', n:'El Vocero', c:'#0ea5e9', u:'https://www.elvocero.com/search/?f=rss&t=article&l=40&s=start_time&sd=desc'}
+];
+let notFuente = store.get('notFuente','todas'), notData = null, notT = null;
+function leeRSS(xml, f){
+  const d = new DOMParser().parseFromString(xml, 'text/xml');
+  return [...d.querySelectorAll('item')].map(it=>{
+    const g = s => { const e = it.getElementsByTagName(s)[0]; return e ? e.textContent.trim() : ''; };
+    let img = '';
+    const mc = it.getElementsByTagNameNS('*','content')[0] || it.getElementsByTagNameNS('*','thumbnail')[0];
+    if (mc && mc.getAttribute('url')) img = mc.getAttribute('url');
+    const enc = it.getElementsByTagName('enclosure')[0]; if (!img && enc && /image/.test(enc.getAttribute('type')||'image')) img = enc.getAttribute('url')||'';
+    if (!img){ const m = (g('description')+g('content:encoded')).match(/<img[^>]+src=["']([^"']+)/i); if (m) img = m[1]; }
+    const desc = g('description').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+    return {t:g('title'), l:g('link'), d:Date.parse(g('pubDate')||g('dc:date'))||0, img, desc:desc.slice(0,160), f};
+  }).filter(x=>x.t && x.l);
+}
+async function noticias(){
+  if (!notData) loading();
+  try {
+    notData = await cached('not', 10*60e3, async ()=>{
+      const r = await Promise.all(FUENTES.map(f=>get(f.u).then(x=>leeRSS(x,f)).catch(()=>[])));
+      const all = r.flat(); if (!all.length) throw new Error('No se pudieron bajar las noticias');
+      const seen = new Set(); return all.sort((a,b)=>b.d-a.d).filter(x=>{ const k=x.t.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    });
+    notT = cache.not.t;
+  } catch(e){ return fail(e,'noticias'); }
+  if (tab==='noticias') pintaNot();
+}
+function pintaNot(){
+  const hay = FUENTES.filter(f=>notData.some(x=>x.f.k===f.k));
+  const ch = [{k:'todas',n:'Todas'}].concat(hay.map(f=>({k:f.k,n:f.n,color:f.c})));
+  const vis = (notFuente==='todas' ? notData : notData.filter(x=>x.f.k===notFuente)).slice(0,80);
+  $main.innerHTML = `${actualizado(notT)}${chips(ch, notFuente, 'setNot')}` + vis.map((x,i)=>
+    i===0 && x.img ? `<a class="nt big" href="${esc(x.l)}"><img src="${esc(x.img)}" loading="lazy" onerror="this.remove()"><div class="ntb"><span class="src" style="background:${x.f.c}">${esc(x.f.n)}</span><b>${esc(x.t)}</b><div class="mut">${x.d?hace(x.d):''}</div></div></a>`
+    : `<a class="nt" href="${esc(x.l)}"><div class="nm"><span class="src" style="background:${x.f.c}">${esc(x.f.n)}</span><b>${esc(x.t)}</b><div class="mut">${x.d?hace(x.d):''}</div></div>${x.img?`<img src="${esc(x.img)}" loading="lazy" onerror="this.remove()">`:''}</a>`).join('')
+  + `<div class="foot">Toca una noticia para leerla en la página del periódico.</div>`;
+}
+function setNot(k){ notFuente=k; store.set('notFuente',k); pintaNot(); window.scrollTo(0,0); }
+
+// ---------- PLAYAS (pronóstico de oleaje del Servicio Nacional de Meteorología en San Juan) ----------
+// Zonas de playa, la estación de mareas y la boya más cercanas
+const COSTAS = {
+ 'san juan':{n:'San Juan y alrededores', marea:'9755371', boya:'41053', lat:18.46, lon:-66.08},
+ 'northeast':{n:'Noreste', marea:'9753216', boya:'41053', lat:18.38, lon:-65.72},
+ 'north central':{n:'Norte central', marea:'9757809', boya:'41053', lat:18.48, lon:-66.55},
+ 'northwest':{n:'Noroeste', marea:'9759412', boya:'41115', lat:18.48, lon:-67.05},
+ 'mayaguez':{n:'Mayagüez y alrededores', marea:'9759394', boya:'41115', lat:18.21, lon:-67.18},
+ 'southwest':{n:'Suroeste', marea:'9759110', boya:'41115', lat:17.98, lon:-67.12},
+ 'ponce':{n:'Ponce y alrededores', marea:'9759110', boya:'42085', lat:17.97, lon:-66.6},
+ 'southeast':{n:'Sureste', marea:'9754228', boya:'41056', lat:18.0, lon:-65.9},
+ 'culebra':{n:'Culebra', marea:'9752235', boya:'41056', lat:18.31, lon:-65.3},
+ 'vieques':{n:'Vieques', marea:'9752619', boya:'41056', lat:18.1, lon:-65.47}
+};
+const RIESGO = {low:{n:'Bajo',c:'#22c55e'}, moderate:{n:'Moderado',c:'#eab308'}, high:{n:'Alto',c:'#ef4444'}};
+const TRAD = [[/mostly sunny/gi,'mayormente soleado'],[/partly sunny/gi,'parcialmente soleado'],[/mostly cloudy/gi,'mayormente nublado'],[/partly cloudy/gi,'parcialmente nublado'],[/sunny/gi,'soleado'],[/cloudy/gi,'nublado'],
+ [/numerous showers/gi,'numerosos aguaceros'],[/scattered showers/gi,'aguaceros dispersos'],[/isolated showers/gi,'aguaceros aislados'],[/showers likely/gi,'probables aguaceros'],[/thunderstorms/gi,'tronadas'],[/showers/gi,'aguaceros'],
+ [/ with /gi,' con '],[/ and /gi,' y '],[/until/gi,'hasta'],[/then/gi,'luego'],[/around/gi,'alrededor de'],[/feet/gi,'pies'],[/foot/gi,'pie'],[/ to /gi,' a '],[/winds?/gi,'viento'],
+ [/\bEast\b/g,'del este'],[/\bNortheast\b/g,'del noreste'],[/\bSoutheast\b/g,'del sureste'],[/\bNorth\b/g,'del norte'],[/\bSouth\b/g,'del sur'],[/\bWest\b/g,'del oeste'],[/\bvariable\b/gi,'variables'],[/less than/gi,'menos de']];
+const tradu = s => { TRAD.forEach(([a,b])=>s=s.replace(a,b)); return s.replace(/\.$/,'').replace(/^./,c=>c.toUpperCase()); };
+let playaData = null, playaT = null, playaSel = null, mareas = {}, boyas = {};
+async function playas(){
+  if (!playaData) loading();
+  try {
+    playaData = await cached('srf', 30*60e3, async ()=>{
+      const html = await get('https://forecast.weather.gov/product.php?site=SJU&issuedby=SJU&product=SRF&format=txt&version=1&glossary=0');
+      const pre = new DOMParser().parseFromString(html,'text/html').querySelector('pre');
+      const txt = (pre ? pre.textContent : html).replace(/\r/g,'');
+      const zonas = [];
+      txt.split(/\n\$\$/).forEach(seg=>{
+        const m = seg.match(/(?:^|\n)PRZ[0-9>-]+[^\n]*\n([^\n]+)/); if (!m) return;
+        const nombreZ = m[1].replace(/-\s*$/,'').replace(/\s+PR$/,'').trim();
+        const per = seg.split(/\n\.(?=[A-Z][A-Z ]+\.\.\.)/).slice(1).map(p=>{
+          const nombre = p.match(/^([A-Z][A-Z ]+)\.\.\./); const campo = re => { const x = p.match(re); return x ? x[1].replace(/\s+/g,' ').trim() : ''; };
+          return {p: nombre?nombre[1]:'', rip: campo(/Rip Current Risk\*?\.*\s*([A-Za-z]+)/i), surf: campo(/Surf Height\.*\s*([^\n]+(?:\n {5,}[^\n]+)*)/i),
+            tiempo: campo(/Weather\.*\s*([^\n]+(?:\n {5,}[^\n]+)*)/i), viento: campo(/Winds?\.*\s*([^\n]+(?:\n {5,}[^\n]+)*)/i), uv: campo(/UV Index\**\.*\s*([^\n]+)/i), agua: campo(/Water Temp[a-z]*\.*\s*([^\n]+)/i)};
+        }).filter(x=>x.p);
+        const incl = (seg.match(/Including the beaches of ([^\n]+(?:\n(?!\d)[^\n.]+)*)/i)||[])[1];
+        zonas.push({nombreZ, per, incl: incl?incl.replace(/\s+/g,' ').replace(/\.$/,''):''});
+      });
+      if (!zonas.length) throw new Error('No se encontró el pronóstico de playas');
+      return zonas;
+    });
+    playaT = cache.srf.t;
+  } catch(e){ return fail(e,'playas'); }
+  if (tab==='playas') pintaPlayas();
+  // Mareas de hoy y oleaje de las boyas (en segundo plano)
+  const ymd = new Date().toISOString().slice(0,10).replace(/-/g,'');
+  const est = [...new Set(Object.values(COSTAS).map(c=>c.marea))], bys = [...new Set(Object.values(COSTAS).map(c=>c.boya))];
+  await Promise.all([
+    ...est.filter(s=>!mareas[s]).map(s=>getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=lst_ldt&format=json&application=MiIsla&station=${s}&begin_date=${ymd}&range=36`).then(j=>{ mareas[s]=j.predictions||[]; }).catch(()=>{ mareas[s]=[]; })),
+    ...bys.filter(b=>!boyas[b]).map(b=>get(`https://www.ndbc.noaa.gov/data/realtime2/${b}.txt`).then(t=>{
+      const L = t.split('\n'), h = L[0].replace('#','').trim().split(/\s+/), v = L[2] ? L[2].trim().split(/\s+/) : [];
+      const g = k => { const i = h.indexOf(k); const x = i>=0 ? parseFloat(v[i]) : NaN; return isNaN(x) ? null : x; };
+      boyas[b] = {ola:g('WVHT'), per:g('DPD'), agua:g('WTMP'), t: Date.UTC(+v[0],+v[1]-1,+v[2],+v[3],+v[4])};
+    }).catch(()=>{ boyas[b]={}; }))
+  ]);
+  if (tab==='playas') pintaPlayas();
+}
+function zonaDe(z){ const n = z.nombreZ.toLowerCase(); const k = Object.keys(COSTAS).find(k=>n.startsWith(k)); return k ? {...COSTAS[k], code:k.replace(/ /g,'_')} : null; }
+function pintaPlayas(){
+  const rows = playaData.map(z=>({z, c:zonaDe(z), hoy:z.per[0]||{}})).filter(r=>r.c);
+  if (!playaSel || !rows.find(r=>r.c.code===playaSel)) playaSel = rows[0] && rows[0].c.code;
+  const s = rows.find(r=>r.c.code===playaSel);
+  const rg = k => RIESGO[(k||'').toLowerCase()] || {n:k||'—', c:'#64748b'};
+  const marea = st => (mareas[st]||[]).filter(p=>Date.parse(p.t.replace(' ','T'))>Date.now()-3600e3).slice(0,4)
+     .map(p=>`<div><span>${p.type==='H'?'🌊 Alta':'〰️ Baja'}</span><b>${hora(Date.parse(p.t.replace(' ','T')))}</b><span class="mut">${parseFloat(p.v).toFixed(1)} pies</span></div>`).join('');
+  let det = '';
+  if (s){
+    const b = boyas[s.c.boya]||{}, h = s.hoy;
+    det = `<div class="card sel"><div class="row"><i class="dot" style="background:${rg(h.rip).c}"></i><div class="nm" style="flex:1"><b style="font-size:19px;white-space:normal">${esc(s.c.n)}</b>${s.z.incl?`<div class="mut" style="white-space:normal">Playas de ${esc(s.z.incl)}</div>`:''}</div></div>
+      <div class="pgrid">
+        <div><span class="mut">Corrientes</span><b style="color:${rg(h.rip).c}">${rg(h.rip).n}</b></div>
+        <div><span class="mut">Olas</span><b>${h.surf?esc(tradu(h.surf).replace(/alrededor de /i,'~')):'—'}</b></div>
+        <div><span class="mut">Agua</span><b>${b.agua!=null?Math.round(b.agua*9/5+32)+'°F':'—'}</b></div>
+        <div><span class="mut">Boya</span><b>${b.ola!=null?(b.ola*3.281).toFixed(1)+' pies':'—'}</b>${b.per?`<span class="mut">cada ${b.per} s</span>`:''}</div>
+      </div>
+      ${h.tiempo?`<div style="margin-top:10px">☁️ ${esc(tradu(h.tiempo))}</div>`:''}${h.viento?`<div class="mut" style="margin-top:4px">💨 ${esc(tradu(h.viento))}</div>`:''}
+      ${mareas[s.c.marea]&&mareas[s.c.marea].length?`<div class="h2" style="margin:14px 0 6px;font-size:16px">Mareas</div><div class="mareas">${marea(s.c.marea)}</div>`:''}
+      ${s.z.per.length>1?`<div class="h2" style="margin:14px 0 4px;font-size:16px">Próximos días</div>${s.z.per.slice(1,5).map(p=>`<div class="day" style="grid-template-columns:90px 1fr"><b>${esc(diaSRF(p.p))}</b><span class="mut">${p.rip?`Corrientes ${rg(p.rip).n.toLowerCase()} · `:''}${esc(tradu(p.surf||''))}</span></div>`).join('')}`:''}
+    </div>`;
+  }
+  $main.innerHTML = `${actualizado(playaT)}${mapaHTML}${det}<div class="card list">${rows.map(r=>`<div class="it ${r.c.code===playaSel?'on':''}" onclick="selPlaya('${r.c.code}')"><i class="dot" style="background:${rg(r.hoy.rip).c}"></i><div class="nm"><b>${esc(r.c.n)}</b><div class="mut">${r.hoy.surf?'Olas '+esc(tradu(r.hoy.surf).toLowerCase()):''}</div></div><span class="pill" style="background:${rg(r.hoy.rip).c};color:#111">${rg(r.hoy.rip).n}</span></div>`).join('')}</div>
+  <div class="foot">Riesgo de corrientes marinas y oleaje: Servicio Nacional de Meteorología (San Juan). Mareas: NOAA. Olas y temperatura del agua: boyas de NOAA.<br>Si hay riesgo alto, no te metas al agua.</div>`;
+  mapa(document.getElementById('mapa'), rows.map(r=>({id:r.c.code, lat:r.c.lat, lon:r.c.lon, color:rg(r.hoy.rip).c})), selPlaya, playaSel);
+}
+const DIAS_EN = {TODAY:'Hoy',TONIGHT:'Esta noche',SUNDAY:'Domingo',MONDAY:'Lunes',TUESDAY:'Martes',WEDNESDAY:'Miércoles',THURSDAY:'Jueves',FRIDAY:'Viernes',SATURDAY:'Sábado',THIS:'Hoy'};
+const diaSRF = p => DIAS_EN[p.split(' ')[0]] || DIAS_EN[p] || p;
+function selPlaya(c){ playaSel=c; pintaPlayas(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+// ---------- MÁS ----------
+const SECCIONES = [
+ {k:'embalses', i:'💧', n:'Embalses', d:'Niveles de los embalses y su fase de la AAA.', c:'#1e3a8a'},
+ {k:'rios', i:'🌊', n:'Ríos', d:'Los ríos y sus niveles de inundación.', c:'#14532d'},
+ {k:'playas', i:'🏖️', n:'Playas', d:'Corrientes, olas, mareas y temperatura del agua.', c:'#155e75'},
+ {k:'sismos', i:'📈', n:'Sismos', d:'Los temblores en Puerto Rico y alrededor.', c:'#7c2d12'}
+];
+function mas(){
+  $main.innerHTML = SECCIONES.map(x=>`<div class="card mas" onclick="go('${x.k}')"><div class="mi" style="background:${x.c}">${x.i}</div><div class="nm" style="flex:1"><b>${x.n}</b><div class="mut">${x.d}</div></div><span class="chev">›</span></div>`).join('');
+}
 // ---------- Ajustes ----------
 function openModal(h){ const m=document.getElementById('modal'); m.innerHTML=h; m.classList.add('open'); m.scrollTop=0; }
 function closeModal(){ document.getElementById('modal').classList.remove('open'); }
@@ -709,11 +864,19 @@ window.onUpdate = p=>{
 
 // ---------- Navegación ----------
 let tab = 'tiempo';
-const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria};
-function go(t){ tab=t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); window.scrollTo(0,0); VISTAS[t](); }
+function pintaTitulo(t){
+  const x = SECCIONES.find(y=>y.k===t);
+  document.getElementById('atras').style.display = x?'':'none';
+  document.getElementById('hlogo').style.display = x?'none':'';
+  document.getElementById('htit').innerHTML = x ? `${x.i} ${x.n}` : 'Mi <b>Isla</b>';
+}
+const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas};
+const EN_MAS = ['embalses','rios','playas','sismos'];
+function go(t){ tab=t; const nt = EN_MAS.includes(t)?'mas':t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt)); pintaTitulo(t); window.scrollTo(0,0); VISTAS[t](); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 window.appBack = ()=>{
   const m=document.getElementById('modal'); if (m.classList.contains('open')){ closeModal(); return true; }
+  if (EN_MAS.includes(tab)){ go('mas'); return true; }
   if (tab!=='tiempo'){ go('tiempo'); return true; } return false;
 };
 go('tiempo');
