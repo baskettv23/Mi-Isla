@@ -124,6 +124,31 @@ a.hero .mut{color:#ddd!important}
 a.cc{flex:none;width:72%;max-width:280px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;color:var(--tx);text-decoration:none}
 a.cc img{width:100%;height:140px;object-fit:cover;display:block;background:var(--card2)}
 .ccb{padding:10px}.ccb b{display:block;font-size:15px;line-height:1.3;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body.claro{--bg:#eef2f8;--card:#ffffff;--card2:#e6ebf4;--line:#d5dce8;--tx:#0f172a;--mut:#5b6478}
+body.claro header,body.claro nav{background:#ffffff}
+body.claro .ball{background:#f1f1f1}
+.leaflet-container .tbase{filter:var(--tf,none)}
+.slab{font-size:13px;font-weight:800;letter-spacing:1.5px;color:var(--mut);margin:18px 6px 8px}
+.sgroup{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.sitem{display:flex;align-items:center;gap:14px;padding:14px 16px;border-top:1px solid var(--line)}.sitem:first-child{border-top:0}
+.sitem b{font-size:17px}
+.sic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.chev2{color:var(--mut);font-size:24px}
+.rad{width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);flex:none;position:relative}.rad.on{border-color:#a5b4fc}.rad.on:after{content:'';position:absolute;inset:4px;border-radius:50%;background:#a5b4fc}
+.estilos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.est{text-align:center;font-size:14px}.est .estp{height:70px;border-radius:14px;border:2px solid var(--line);background-size:cover;background-position:center;margin-bottom:4px}
+.est.on .estp{border-color:#a5b4fc;border-width:3px}.est.on span{color:#a5b4fc;font-weight:700}
+#mapaprev{position:absolute;inset:0}
+.animdemo{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;font-size:40px;text-align:center}
+.wx{display:inline-block}
+body.anim .wx{animation:flota 3.2s ease-in-out infinite}
+body.anim .animdemo .wx:nth-child(3n){animation-delay:-1s}body.anim .animdemo .wx:nth-child(3n+1){animation-delay:-2s}
+@keyframes flota{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.06)}}
+.sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:30}.sheet.open{display:flex}
+.sheetb{background:var(--card);width:100%;border-radius:24px 24px 0 0;padding:14px 20px 30px;max-height:75vh;overflow:auto}
+.grab{width:46px;height:5px;border-radius:9px;background:var(--mut);margin:0 auto 14px;opacity:.6}
+a.flink{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--line);color:var(--tx);text-decoration:none}a.flink b{font-size:18px}a.flink>span{font-size:22px;color:var(--mut)}
+.srcb{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#0e7490;color:#fff;margin-left:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -206,7 +231,7 @@ function hace(t){
   const h = Math.round(m/60); if (h < 24) return `hace ${h} h`;
   const d = Math.round(h/24); return `hace ${d} día${d>1?'s':''}`;
 }
-const hora = t => new Date(t).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'});
+const hora = t => new Date(t).toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'});
 function loading(){ $main.innerHTML = '<div class="loading">Cargando…</div>'; }
 function fail(e, retry){ $main.innerHTML = `<div class="card err">No se pudo cargar: ${esc(e.message||e)}<br><br><button class="pill" style="background:var(--blue);color:#fff;border:0;padding:8px 14px" onclick="${retry}()">Reintentar</button></div>`; }
 function titleCase(s){ return s.toLowerCase().replace(/(^|[\s(\-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Y|En|Al|El)\b/g,w=>w.toLowerCase()); }
@@ -251,20 +276,20 @@ async function tiempo(){
   if (al.length){
     html += `<div class="h2">⚠️ Alertas para Puerto Rico</div>` + al.map((a,i)=>{
       const pr = a.properties, ev = ALERTAS[pr.event] || pr.event;
-      return `<div class="card alert" onclick="verAlerta(${i})"><b>${esc(ev)}</b><div class="mut">${esc((pr.areaDesc||'').slice(0,140))}</div>${pr.ends||pr.expires?`<div class="mut">Hasta ${esc(new Date(pr.ends||pr.expires).toLocaleString('es-PR',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</div>`:''}</div>`;
+      return `<div class="card alert" onclick="verAlerta(${i})"><b>${esc(ev)}</b><div class="mut">${esc((pr.areaDesc||'').slice(0,140))}</div>${pr.ends||pr.expires?`<div class="mut">Hasta ${esc(new Date(pr.ends||pr.expires).toLocaleString(LOC(),{weekday:'short',hour:'numeric',minute:'2-digit'}))}</div>`:''}</div>`;
     }).join('');
     window._alertas = al;
   }
   html += `<div class="card">
-    <div class="row" style="justify-content:space-between"><div><div style="font-size:20px;font-weight:700">📍 ${esc(p[0])}</div><div class="mut">${wmo(c.weather_code)[1]}</div></div><div style="font-size:56px">${wmo(c.weather_code)[0]}</div></div>
+    <div class="row" style="justify-content:space-between"><div><div style="font-size:20px;font-weight:700">📍 ${esc(p[0])}</div><div class="mut">${wmo(c.weather_code)[1]}</div></div><div style="font-size:56px"><span class="wx">${wmo(c.weather_code)[0]}</span></div></div>
     <div class="row" style="margin-top:6px"><div class="big">${Math.round(c.temperature_2m)}${u}</div>
     <div class="mut" style="line-height:1.6">Se siente como ${Math.round(c.apparent_temperature)}${u}<br>Humedad ${c.relative_humidity_2m}%<br>Viento ${Math.round(c.wind_speed_10m)} ${F?'mph':'km/h'}</div></div>
     <div class="mut" style="margin-top:8px">Máx ${Math.round(d.temperature_2m_max[0])}${u} · Mín ${Math.round(d.temperature_2m_min[0])}${u} · Índice UV ${Math.round(d.uv_index_max[0])} · ☀️ ${hora(d.sunrise[0])} – 🌙 ${hora(d.sunset[0])}</div>
   </div>
-  <div class="card"><div class="h2" style="margin-top:0">Próximas horas</div><div class="hours">${hrs.map(i=>`<div>${i===hrs[0]?'Ahora':new Date(w.hourly.time[i]).toLocaleTimeString('es-PR',{hour:'numeric'})}<div style="font-size:22px;margin:4px 0">${wmo(w.hourly.weather_code[i])[0]}</div><b>${Math.round(w.hourly.temperature_2m[i])}${u}</b><div class="mut">💧${w.hourly.precipitation_probability[i]??0}%</div></div>`).join('')}</div></div>
+  <div class="card"><div class="h2" style="margin-top:0">Próximas horas</div><div class="hours">${hrs.map(i=>`<div>${i===hrs[0]?'Ahora':new Date(w.hourly.time[i]).toLocaleTimeString(LOC(),{hour:'numeric'})}<div style="font-size:22px;margin:4px 0"><span class="wx">${wmo(w.hourly.weather_code[i])[0]}</span></div><b>${Math.round(w.hourly.temperature_2m[i])}${u}</b><div class="mut">💧${w.hourly.precipitation_probability[i]??0}%</div></div>`).join('')}</div></div>
   <div class="card"><div class="h2" style="margin-top:0">7 días</div>${d.time.map((t,i)=>{
     const a=(d.temperature_2m_min[i]-lo)/(hi-lo||1)*100, b=(d.temperature_2m_max[i]-lo)/(hi-lo||1)*100;
-    return `<div class="day"><div>${i===0?'Hoy':dias[new Date(t+'T12:00').getDay()]}<div class="mut">💧${d.precipitation_probability_max[i]??0}%</div></div><div style="font-size:22px">${wmo(d.weather_code[i])[0]}</div>
+    return `<div class="day"><div>${i===0?'Hoy':dias[new Date(t+'T12:00').getDay()]}<div class="mut">💧${d.precipitation_probability_max[i]??0}%</div></div><div style="font-size:22px"><span class="wx">${wmo(d.weather_code[i])[0]}</span></div>
     <div class="row" style="gap:0"><span class="mut" style="width:34px;text-align:right">${Math.round(d.temperature_2m_min[i])}°</span><div style="flex:1;position:relative;height:6px;background:var(--card2);border-radius:9px;margin:0 8px"><div class="bar" style="position:absolute;left:${a}%;width:${Math.max(4,b-a)}%;margin:0;top:0"></div></div></div><b style="text-align:right">${Math.round(d.temperature_2m_max[i])}°</b></div>`;}).join('')}</div>
   <div class="foot">Pronóstico: Open-Meteo · Alertas: Servicio Nacional de Meteorología</div>`;
   $main.innerHTML = `<div class="row" style="gap:10px;margin-bottom:12px"><button class="chip" style="flex:1;justify-content:center" onclick="go('radar')">📡 Radar</button><button class="chip" style="flex:1;justify-content:center" onclick="go('huracanes')">🌀 Huracanes</button></div>` + html;
@@ -309,13 +334,7 @@ function mapa(el, puntos, onTap, sel){
   if (_map){ _map.remove(); _map=null; }
   if (!window.L) { el.innerHTML='<div class="mut" style="padding:20px">Mapa no disponible</div>'; return; }
   _map = L.map(el, {zoomControl:false, attributionControl:true, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false}).setView([18.22,-66.45], 8);
-  // Mapa oscuro de Esri (no necesita llave). Si falla, se cambia al de OpenStreetMap.
-  const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_${s}/MapServer/tile/{z}/{y}/{x}`;
-  const base = L.tileLayer(esri('Base'),{maxZoom:16, attribution:'© Esri, HERE, Garmin, © OpenStreetMap'}).addTo(_map);
-  const ref = L.tileLayer(esri('Reference'),{maxZoom:16}).addTo(_map);
-  let errs = 0;
-  base.on('tileerror',()=>{ if (++errs===4 && _map){ _map.removeLayer(base); _map.removeLayer(ref);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18, attribution:'© OpenStreetMap contributors'}).addTo(_map).bringToBack(); } });
+  capasMapa(_map);
   const b=[];
   puntos.forEach(p=>{
     const on = p.id===sel;
@@ -513,24 +532,45 @@ function abrirRio(g){ rioAbiertos[g]=!rioAbiertos[g]; pintaRios(); }
 // ---------- SISMOS (USGS, incluye lo de la Red Sísmica de PR) ----------
 let sisDias = store.get('sisDias',7);
 const magColor = m => m>=5?'#ef4444':m>=4?'#f97316':m>=3?'#eab308':m>=2?'#a3e635':'#67e8f9';
+let sisFuente = store.get('sisFuente','pr'), sisData = [];
 async function sismos(){
   loading();
   const start = new Date(Date.now()-sisDias*86400e3).toISOString().slice(0,19);
   const B = [-68.6,17.2,-64.4,19.9];
+  const base = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=${B[1]}&maxlatitude=${B[3]}&minlongitude=${B[0]}&maxlongitude=${B[2]}&orderby=time&limit=400`;
   let feats;
-  try { feats = await cached('sis'+sisDias, 5*60e3, ()=>getJSON(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=${B[1]}&maxlatitude=${B[3]}&minlongitude=${B[0]}&maxlongitude=${B[2]}&orderby=time&limit=300`).then(j=>j.features)); }
+  try {
+    // La Red Sísmica de Puerto Rico (UPRM) publica su catálogo como "pr" en el sistema del USGS
+    feats = await cached('sis'+sisDias+sisFuente, 5*60e3, ()=>getJSON(base + (sisFuente==='pr'?'&catalog=pr':'')).then(j=>j.features)
+      .catch(e=>{ if (sisFuente==='pr') return getJSON(base).then(j=>j.features.filter(f=>/pr/.test(f.properties.sources||f.properties.net||''))); throw e; }));
+  }
   catch(e){ return fail(e,'sismos'); }
   if (tab!=='sismos') return;
+  sisData = feats;
   const m = mapSvg(B, 1000);
-  const dots = feats.slice().reverse().map(f=>{ const [lon,lat]=f.geometry.coordinates, g=f.properties.mag||0, [x,y]=m.P(lon,lat);
-    return `<circle cx="${x}" cy="${y}" r="${4+g*3.2}" fill="${magColor(g)}" fill-opacity=".75" stroke="#000" stroke-opacity=".4"/>`; }).join('');
-  const fuertes = feats.filter(f=>(f.properties.mag||0)>=3).length;
-  $main.innerHTML = `<div class="seg">${[1,7,30].map(d=>`<button class="${sisDias===d?'on':''}" onclick="setSis(${d})">${d===1?'24 horas':d+' días'}</button>`).join('')}</div>
+  const dots = feats.slice().reverse().map((f,i)=>{ const [lon,lat]=f.geometry.coordinates, g=f.properties.mag||0, [x,y]=m.P(lon,lat);
+    return `<circle cx="${x}" cy="${y}" r="${4+g*3.2}" fill="${magColor(g)}" fill-opacity=".75" stroke="#000" stroke-opacity=".4" onclick="verSismo(${feats.length-1-i})"/>`; }).join('');
+  const fuertes = feats.filter(f=>(f.properties.mag||0)>=3).length, sentidos = feats.filter(f=>(f.properties.felt||0)>0).length;
+  $main.innerHTML = `<div class="seg">${[['pr','Red Sísmica de PR'],['todos','Todos (USGS)']].map(([k,n])=>`<button class="${sisFuente===k?'on':''}" onclick="setSisF('${k}')">${n}</button>`).join('')}</div>
+  <div class="seg">${[1,7,30].map(d=>`<button class="${sisDias===d?'on':''}" onclick="setSis(${d})">${d===1?'24 horas':d+' días'}</button>`).join('')}</div>
   <div class="card" style="padding:8px">${m.svg(dots)}</div>
-  <div class="card row" style="justify-content:space-around;text-align:center"><div><b style="font-size:24px">${feats.length}</b><div class="mut">sismos</div></div><div><b style="font-size:24px;color:var(--yel)">${fuertes}</b><div class="mut">de 3.0 o más</div></div></div>
-  <div class="card list">${feats.slice(0,150).map(f=>{ const p=f.properties, g=p.mag;
-    return `<div class="it"><div class="mag" style="background:${magColor(g||0)}">${g!=null?g.toFixed(1):'?'}</div><div class="nm"><b>${esc(lugar(p.place))}</b><div class="mut">${hace(p.time)} · ${new Date(p.time).toLocaleString('es-PR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${Math.round(f.geometry.coordinates[2])} km prof.</div></div></div>`; }).join('') || '<div class="mut">Sin sismos en este periodo</div>'}</div>
-  <div class="foot">Datos: USGS y Red Sísmica de Puerto Rico</div>`;
+  <div class="card row" style="justify-content:space-around;text-align:center"><div><b style="font-size:24px">${feats.length}</b><div class="mut">sismos</div></div><div><b style="font-size:24px;color:var(--yel)">${fuertes}</b><div class="mut">de 3.0 o más</div></div><div><b style="font-size:24px;color:var(--org)">${sentidos}</b><div class="mut">sentidos</div></div></div>
+  <div class="card list">${feats.slice(0,200).map((f,i)=>{ const p=f.properties, g=p.mag;
+    return `<div class="it" onclick="verSismo(${i})"><div class="mag" style="background:${magColor(g||0)}">${g!=null?g.toFixed(1):'?'}</div><div class="nm"><b>${esc(lugar(p.place))}${p.net==='pr'?'<span class="srcb">RSPR</span>':''}</b><div class="mut">${hace(p.time)} · ${new Date(p.time).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${Math.round(f.geometry.coordinates[2])} km prof.${p.felt?` · 🙋 ${p.felt} lo sintieron`:''}</div></div></div>`; }).join('') || '<div class="mut">Sin sismos en este periodo</div>'}</div>
+  <a class="card row" href="https://redsismica.uprm.edu/spanish/" style="text-decoration:none;color:var(--tx)"><div style="font-size:30px">🏛️</div><div style="flex:1"><b>Red Sísmica de Puerto Rico</b><div class="mut">Recinto Universitario de Mayagüez · redsismica.uprm.edu</div></div><span>↗</span></a>
+  <div class="foot">${sisFuente==='pr'?'Catálogo de la Red Sísmica de Puerto Rico (UPRM), publicado a través del USGS. Incluye temblores pequeños.':'Todos los sismos de la región en el catálogo del USGS.'}</div>`;
+}
+function setSisF(k){ sisFuente=k; store.set('sisFuente',k); sismos(); }
+function verSismo(i){
+  const f = sisData[i]; if (!f) return; const p = f.properties, [lon,lat,dep] = f.geometry.coordinates, g = p.mag;
+  const m = mapSvg([lon-1.2, lat-0.6, lon+1.2, lat+0.6], 1000); const [x,y] = m.P(lon,lat);
+  openModal(`<header><button class="icon-btn" onclick="closeModal()">←</button><h1 style="font-size:20px">Sismo de ${g!=null?g.toFixed(1):'?'}</h1></header><div style="padding:14px">
+   <div class="card" style="padding:8px">${m.svg(`<circle cx="${x}" cy="${y}" r="40" fill="${magColor(g||0)}" fill-opacity=".25"/><circle cx="${x}" cy="${y}" r="12" fill="${magColor(g||0)}" stroke="#000"/>`)}</div>
+   <div class="card"><div class="row"><div class="mag" style="background:${magColor(g||0)};width:60px;height:60px;font-size:22px">${g!=null?g.toFixed(1):'?'}</div><div class="nm" style="flex:1"><b style="font-size:18px;white-space:normal">${esc(lugar(p.place))}</b><div class="mut">${new Date(p.time).toLocaleString(LOC(),{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',second:'2-digit'})}</div></div></div>
+   <div class="pgrid" style="grid-template-columns:repeat(3,1fr)"><div><span class="mut">Magnitud</span><b>${g!=null?g.toFixed(2):'—'} ${esc(p.magType||'')}</b></div><div><span class="mut">Profundidad</span><b>${dep.toFixed(1)} km</b></div><div><span class="mut">Lo sintieron</span><b>${p.felt||0}</b></div></div>
+   <div class="mut" style="margin-top:10px">Lat ${lat.toFixed(3)}°, Lon ${lon.toFixed(3)}° · ${p.net==='pr'?'Localizado por la Red Sísmica de Puerto Rico':'Red: '+esc((p.net||'').toUpperCase())}${p.status==='reviewed'?' · revisado':' · automático'}</div></div>
+   ${p.url?`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${esc(p.url)}">Ver en USGS</a><a class="btn" style="display:block;text-align:center;text-decoration:none;background:var(--card2);color:var(--tx)" href="${esc(p.url)}/tellus">¿Lo sentiste? Repórtalo</a>`:''}
+   <a class="btn" style="display:block;text-align:center;text-decoration:none;background:#0e7490" href="https://redsismica.uprm.edu/spanish/">Red Sísmica de Puerto Rico</a></div>`);
 }
 function lugar(s){
   if (!s) return 'Región de Puerto Rico';
@@ -653,7 +693,7 @@ function falta(d){
 }
 const bolas = (nums, c, w, cls) => (nums||[]).map(n=>`<span class="ball ${cls||''}">${esc(n)}</span>`).join('') + (w!=null?`<span class="ball wild" style="border-color:${c}"><b>${esc(w)}</b><small style="background:${c}">WILD</small></span>`:'');
 const vacias = (n, c) => Array.from({length:n},()=>`<span class="ball empty" style="border-color:${c}"></span>`).join('');
-const fechaCorta = d => d ? d.toLocaleDateString('es-PR',{weekday:'short',day:'numeric',month:'short'}) : '';
+const fechaCorta = d => d ? d.toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'}) : '';
 function pintaLot(){
   const hoy = new Date().toDateString();
   $main.innerHTML = `${actualizado(lotT)}` + JUEGOS.map(j=>{
@@ -876,9 +916,8 @@ function paraRadar(){ if (radarTimer){ clearInterval(radarTimer); radarTimer=nul
 function baseMapa(el, centro, zoom){
   if (_map){ _map.remove(); _map=null; }
   _map = L.map(el, {zoomControl:true, attributionControl:true, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false}).setView(centro, zoom);
-  const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_${s}/MapServer/tile/{z}/{y}/{x}`;
-  L.tileLayer(esri('Base'),{maxZoom:16, attribution:'© Esri · NOAA'}).addTo(_map);
-  return {ref: L.tileLayer(esri('Reference'),{maxZoom:16, pane:'shadowPane'})};
+  capasMapa(_map);
+  return {ref:{addTo(){}}};
 }
 async function radar(){
   paraRadar();
@@ -909,7 +948,7 @@ function verFrame(i, manual){
   radarIdx = i;
   const sl = document.getElementById('rslide'), tt = document.getElementById('rtime');
   if (sl) sl.value = i;
-  if (tt) tt.textContent = new Date(radarFrames[i]).toLocaleString('es-PR',{weekday:'short',hour:'numeric',minute:'2-digit'}) + (i===radarFrames.length-1?' · más reciente':'');
+  if (tt) tt.textContent = new Date(radarFrames[i]).toLocaleString(LOC(),{weekday:'short',hour:'numeric',minute:'2-digit'}) + (i===radarFrames.length-1?' · más reciente':'');
 }
 function toggleRadar(){
   const p = document.getElementById('rplay');
@@ -976,7 +1015,7 @@ const SECCIONES = [
  {k:'embalses', i:'💧', n:'Embalses', d:'Niveles de los embalses y su fase de la AAA.', c:'#1e3a8a'},
  {k:'rios', i:'🌊', n:'Ríos', d:'Los ríos y sus niveles de inundación.', c:'#14532d'},
  {k:'playas', i:'🏖️', n:'Playas', d:'Corrientes, olas y mareas en más de 50 playas.', c:'#155e75'},
- {k:'sismos', i:'📈', n:'Sismos', d:'Los temblores en Puerto Rico y alrededor.', c:'#7c2d12'}
+ {k:'sismos', i:'📈', n:'Sismos', d:'Red Sísmica de Puerto Rico: temblores en la isla y alrededor.', c:'#7c2d12'}
 ];
 function mas(){
   $main.innerHTML = SECCIONES.map(x=>`<div class="card mas" onclick="go('${x.k}')"><div class="mi" style="background:${x.c}">${x.i}</div><div class="nm" style="flex:1"><b>${x.n}</b><div class="mut">${x.d}</div></div><span class="chev">›</span></div>`).join('');
@@ -984,19 +1023,152 @@ function mas(){
 // ---------- Ajustes ----------
 function openModal(h){ const m=document.getElementById('modal'); m.innerHTML=h; m.classList.add('open'); m.scrollTop=0; }
 function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+// ---------- Preferencias: idioma, tema, mapas y animación ----------
+function LOC(){ return LANG()==='en'?'en-US':'es-PR'; }
+let idioma = store.get('idioma','es'), tema = store.get('tema','sistema'), estiloMapa = store.get('estiloMapa','oscuro'), animado = store.get('animado', true);
+const LANG = () => idioma==='sistema' ? ((navigator.language||'es').toLowerCase().startsWith('en')?'en':'es') : idioma;
+const ESTILOS = {
+ pizarra:{n:'Azul pizarra', base:'Canvas/World_Dark_Gray_Base', ref:'Canvas/World_Dark_Gray_Reference', f:'sepia(1) hue-rotate(175deg) saturate(2.2) brightness(1.1)'},
+ gris:{n:'Gris claro', base:'Canvas/World_Light_Gray_Base', ref:'Canvas/World_Light_Gray_Reference'},
+ arena:{n:'Arena', base:'Canvas/World_Light_Gray_Base', ref:'Canvas/World_Light_Gray_Reference', f:'sepia(.75) saturate(1.4) brightness(1.02)'},
+ oscuro:{n:'Oscuro', base:'Canvas/World_Dark_Gray_Base', ref:'Canvas/World_Dark_Gray_Reference'},
+ original:{n:'Original', base:'World_Street_Map'},
+ satelite:{n:'Satélite', base:'World_Imagery', ref:'Reference/World_Boundaries_and_Places'}
+};
+const esriUrl = s => `https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
+function capasMapa(map){
+  const e = ESTILOS[estiloMapa] || ESTILOS.oscuro;
+  const base = L.tileLayer(esriUrl(e.base), {maxZoom:18, maxNativeZoom:16, attribution:'© Esri · OpenStreetMap · NOAA', className:'tbase'}).addTo(map);
+  if (e.ref) L.tileLayer(esriUrl(e.ref), {maxZoom:18, maxNativeZoom:16, pane:'shadowPane'}).addTo(map);
+  map.getContainer().style.setProperty('--tf', e.f || 'none');
+  let errs = 0;
+  base.on('tileerror',()=>{ if (++errs===4) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18, attribution:'© OpenStreetMap contributors'}).addTo(map).bringToBack(); });
+}
+function aplicaTema(){
+  const oscuro = tema==='oscuro' || (tema==='sistema' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
+  document.body.classList.toggle('claro', !oscuro);
+  document.body.classList.toggle('anim', !!animado);
+}
+try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', aplicaTema); } catch(e){}
+
+// ---------- Traducción al inglés (se aplica sobre lo que se pinta) ----------
+const EN = {
+ 'Tiempo':'Weather','Noticias':'News','Lotería':'Lottery','Gasolina':'Gas','Más':'More','Embalses':'Reservoirs','Ríos':'Rivers','Playas':'Beaches','Sismos':'Earthquakes','Radar':'Radar','Huracanes':'Hurricanes',
+ 'Configuración':'Settings','Mi pueblo':'My town','Unidades':'Units','Idioma':'Language','Apariencia':'Appearance','Mapas':'Maps','Animación del tiempo':'Weather animation','Acerca de':'About','Actualizar la app':'Update the app',
+ 'Buscar actualización':'Check for update','Como el teléfono':'Same as phone','Claro':'Light','Oscuro':'Dark','Animado':'Animated','Estático':'Static','GENERAL':'GENERAL','EL TIEMPO':'WEATHER','APLICACIÓN':'APP','TEMA':'THEME','ESTILO DEL MAPA':'MAP STYLE','ESTILO':'STYLE',
+ 'Próximas horas':'Next hours','7 días':'7 days','Hoy':'Today','Ahora':'Now','Cargando…':'Loading…','Reintentar':'Retry','Todos':'All','Todas':'All','Destacadas':'Featured','Lo último':'Latest',
+ 'Seguridad':'Safe','Observación':'Watch','Ajustes':'Adjustments','Control':'Control','Desborde':'Overflow','Sin fase':'No phase',
+ 'Normal':'Normal','Nivel bajo':'Low level','Nivel de acción':'Action stage','Inundación menor':'Minor flooding','Inundación moderada':'Moderate flooding','Inundación mayor':'Major flooding','Sin datos recientes':'No recent data','Sin categorías':'No categories',
+ 'Bajo':'Low','Moderado':'Moderate','Alto':'High','Corrientes':'Rip currents','Olas':'Waves','Agua':'Water','Boya':'Buoy','Mareas':'Tides','Próximos días':'Next days','Alta':'High','Baja':'Low',
+ 'Día':'Day','Noche':'Night','Regular':'Regular','Premium':'Premium','Diésel':'Diesel','sismos':'earthquakes','de 3.0 o más':'3.0 or more','24 horas':'24 hours','7 días ':'7 days','30 días':'30 days',
+ 'suben':'rising','bajan':'falling','igual':'steady','Perspectiva del trópico':'Tropical outlook','No hay ciclones activos en el Atlántico':'No active cyclones in the Atlantic','Ver boletín':'Read advisory',
+ 'Vientos':'Winds','Presión':'Pressure','De PR':'From PR','Lluvia:':'Rain:','fuerte':'heavy','Red Sísmica de PR':'PR Seismic Network','Todos (USGS)':'All (USGS)','Profundidad':'Depth','Magnitud':'Magnitude','¿Lo sentiste?':'Did you feel it?','Ver en USGS':'View on USGS',
+ 'Escoge cómo se ven los mapas del radar, los embalses, los ríos y las playas. La lluvia y los datos se ven igual en todos.':'Choose how the radar, reservoir, river and beach maps look. Rain and data look the same in all of them.',
+ 'Escoge si la app se ve clara u oscura, o si sigue a tu teléfono.':'Choose whether the app is light or dark, or follows your phone.',
+ 'Cómo se mueven los íconos del tiempo en la app.':'How the weather icons move in the app.',
+ 'Toca una noticia para leerla en la página del periódico.':'Tap a story to read it on the newspaper\'s site.',
+ 'Despejado':'Clear','Mayormente despejado':'Mostly clear','Parcialmente nublado':'Partly cloudy','Nublado':'Cloudy','Neblina':'Fog','Llovizna ligera':'Light drizzle','Llovizna':'Drizzle','Lluvia ligera':'Light rain','Lluvia':'Rain','Lluvia fuerte':'Heavy rain','Aguaceros ligeros':'Light showers','Aguaceros':'Showers','Aguaceros fuertes':'Heavy showers','Tronadas':'Thunderstorms'
+};
+const EN_RX = [[/^hace (\d+) min$/,'$1 min ago'],[/^hace (\d+) h$/,'$1 h ago'],[/^hace (\d+) días?$/,'$1 d ago'],[/^ahora$/,'now'],[/^Actualizado (.*)$/,'Updated $1'],[/^Se siente como (.*)$/,'Feels like $1'],[/^Humedad (.*)$/,'Humidity $1'],[/^Viento (.*)$/,'Wind $1'],[/^Versión instalada: (.*)$/,'Installed version: $1']];
+function traduce(root){
+  if (LANG()!=='en') return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())){
+    const t = n.nodeValue.trim(); if (!t) continue;
+    if (EN[t]) { n.nodeValue = n.nodeValue.replace(t, EN[t]); continue; }
+    for (const [re,to] of EN_RX){ if (re.test(t)){ n.nodeValue = n.nodeValue.replace(t, t.replace(re,to)); break; } }
+  }
+  root.querySelectorAll && root.querySelectorAll('input[placeholder]').forEach(i=>{ if (/Buscar/.test(i.placeholder)) i.placeholder = '🔍 Search'; });
+}
+let _tObs = null;
+function activaTraduccion(){
+  if (_tObs) _tObs.disconnect();
+  if (LANG()!=='en') return;
+  traduce(document.body);
+  _tObs = new MutationObserver(ms=>{ _tObs.disconnect(); ms.forEach(m=>m.addedNodes.forEach(x=>{ if (x.nodeType===1) traduce(x); else if (x.nodeType===3) traduce(x.parentNode); })); _tObs.observe(document.body,{childList:true,subtree:true}); });
+  _tObs.observe(document.body,{childList:true,subtree:true});
+}
+
+// ---------- Ajustes ----------
+function fila(ic, bg, t, sub, fn){ return `<div class="sitem" onclick="${fn}"><div class="sic" style="background:${bg}">${ic}</div><div class="nm" style="flex:1"><b>${t}</b>${sub?`<div class="mut">${sub}</div>`:''}</div><span class="chev2">›</span></div>`; }
 function openAjustes(){
   const v = (window.Android&&Android.versionName)?Android.versionName():'web';
+  const idTxt = {sistema:'Como el teléfono', es:'Español', en:'English'}[idioma];
+  const temaTxt = {sistema:'Como el teléfono', claro:'Claro', oscuro:'Oscuro'}[tema];
   openModal(`<header><button class="icon-btn" onclick="closeModal()">←</button><h1 style="font-size:22px">Configuración</h1></header>
   <div style="padding:14px">
-    <div class="card" onclick="elegirPueblo()"><div class="row"><div style="font-size:28px">📍</div><div class="nm" style="flex:1"><b>Mi pueblo</b><div class="mut">${esc(pueblo)}</div></div><div>›</div></div></div>
-    <div class="card"><b>Unidades</b><div class="seg" style="margin:10px 0 0"><button class="${unidad==='F'?'on':''}" onclick="setU('F')">°F y mph</button><button class="${unidad==='C'?'on':''}" onclick="setU('C')">°C y km/h</button></div></div>
-    <div class="card"><div class="row"><div style="font-size:28px">🔄</div><div class="nm" style="flex:1"><b>Actualizar la app</b><div class="mut" id="upInfo">Versión instalada: ${esc(v)}</div></div></div>
+    <div class="slab">GENERAL</div>
+    <div class="sgroup">${fila('🔤','#1e3a8a','Idioma',idTxt,'ajIdioma()')}${fila('🌗','#1f2a44','Apariencia',temaTxt,'ajTema()')}${fila('🗺️','#14532d','Mapas',ESTILOS[estiloMapa].n,'ajMapas()')}${fila('📍','#7f1d1d','Mi pueblo',esc(pueblo),'elegirPueblo()')}</div>
+    <div class="slab">EL TIEMPO</div>
+    <div class="sgroup">${fila('🌡️','#7f1d1d','Unidades',unidad==='F'?'°F y mph':'°C y km/h','ajUnidades()')}${fila('⛅','#78350f','Animación del tiempo',animado?'Animado':'Estático','ajAnim()')}</div>
+    <div class="slab">APLICACIÓN</div>
+    <div class="sgroup">${fila('ℹ️','#334155','Acerca de','Fuentes de los datos','ajAcerca()')}</div>
+    <div class="card" style="margin-top:12px"><div class="row"><div style="font-size:28px">🔄</div><div class="nm" style="flex:1"><b>Actualizar la app</b><div class="mut" id="upInfo">Versión instalada: ${esc(v)}</div></div></div>
       <div id="upBar" style="display:none;height:8px;background:var(--card2);border-radius:9px;margin-top:10px;overflow:hidden"><div id="upFill" style="height:100%;width:0;background:var(--blue)"></div></div>
       <button class="btn" id="upBtn" onclick="buscarUpd()">Buscar actualización</button></div>
     <div class="foot">Mi Isla v${esc(v)}</div>
   </div>`);
 }
-function setU(u){ unidad=u; store.set('unidad',u); openAjustes(); if(tab==='tiempo') tiempo(); }
+const subHead = t => `<header><button class="icon-btn" onclick="openAjustes()">←</button><h1 style="font-size:22px">${t}</h1></header>`;
+const radio = (on, t, fn, ic) => `<div class="sitem" onclick="${fn}"><span class="rad ${on?'on':''}"></span><b style="flex:1;font-weight:500;font-size:17px">${t}</b>${ic?`<span class="sic">${ic}</span>`:''}</div>`;
+function ajIdioma(){
+  openModal(subHead('Idioma')+`<div style="padding:14px"><div class="sgroup">${radio(idioma==='sistema','Como el teléfono',"setIdioma('sistema')")}${radio(idioma==='es','Español',"setIdioma('es')")}${radio(idioma==='en','English',"setIdioma('en')")}</div>
+  <div class="foot">Las noticias y los boletines oficiales salen en el idioma en que se publican.</div></div>`);
+}
+function setIdioma(x){ idioma=x; store.set('idioma',x); location.reload(); }
+function ajTema(){
+  openModal(subHead('Apariencia')+`<div style="padding:14px"><div class="mut" style="font-size:15px;margin:0 2px 14px">Escoge si la app se ve clara u oscura, o si sigue a tu teléfono.</div><div class="slab">TEMA</div>
+  <div class="sgroup">${radio(tema==='sistema','Como el teléfono',"setTema('sistema')",'🌗')}${radio(tema==='claro','Claro',"setTema('claro')",'☀️')}${radio(tema==='oscuro','Oscuro',"setTema('oscuro')",'🌙')}</div></div>`);
+}
+function setTema(x){ tema=x; store.set('tema',x); aplicaTema(); ajTema(); }
+function ajMapas(){
+  openModal(subHead('Mapas')+`<div style="padding:14px"><div class="mut" style="font-size:15px;margin:0 2px 14px">Escoge cómo se ven los mapas del radar, los embalses, los ríos y las playas. La lluvia y los datos se ven igual en todos.</div>
+  <div class="mapw" style="height:260px"><div id="mapaprev"></div></div><div class="slab">ESTILO DEL MAPA</div>
+  <div class="estilos">${Object.keys(ESTILOS).map(k=>`<div class="est ${estiloMapa===k?'on':''}" onclick="setEstilo('${k}')"><div class="estp" id="ep_${k}"></div><span>${ESTILOS[k].n}</span></div>`).join('')}</div></div>`);
+  setTimeout(()=>{
+    const el = document.getElementById('mapaprev'); if (!el || !window.L) return;
+    if (window._prev){ try{ _prev.remove(); }catch(e){} }
+    window._prev = L.map(el,{zoomControl:false, attributionControl:false, zoomAnimation:false, fadeAnimation:false}).setView([18.38,-66.06],10);
+    capasMapa(_prev);
+    Object.keys(ESTILOS).forEach(k=>{ const e = ESTILOS[k]; const d = document.getElementById('ep_'+k); if (!d) return;
+      d.style.backgroundImage = `url(${esriUrl(e.base).replace('{z}','7').replace('{y}','56').replace('{x}','40')})`; d.style.filter = e.f||'none'; });
+  },50);
+}
+function setEstilo(k){ estiloMapa=k; store.set('estiloMapa',k); ajMapas(); if (['radar','embalses','rios','playas','huracanes'].includes(tab)) go(tab); }
+function ajUnidades(){
+  openModal(subHead('Unidades')+`<div style="padding:14px"><div class="sgroup">${radio(unidad==='F','°F, mph y pulgadas',"setU('F')")}${radio(unidad==='C','°C, km/h y milímetros',"setU('C')")}</div></div>`);
+}
+function setU(u){ unidad=u; store.set('unidad',u); ajUnidades(); if(tab==='tiempo') tiempo(); }
+function ajAnim(){
+  const ic = ['☀️','🌤️','⛅','☁️','🌫️','🌦️','🌧️','⛈️','🌩️','🌙','🌜','🌈'];
+  openModal(subHead('Animación del tiempo')+`<div style="padding:14px"><div class="mut" style="font-size:15px;margin:0 2px 14px">Cómo se mueven los íconos del tiempo en la app.</div>
+  <div class="card animdemo">${ic.map(x=>`<span class="wx">${x}</span>`).join('')}</div><div class="slab">ESTILO</div>
+  <div class="sgroup">${radio(animado,'Animado',"setAnim(true)")}${radio(!animado,'Estático',"setAnim(false)")}</div></div>`);
+}
+function setAnim(x){ animado=x; store.set('animado',x); aplicaTema(); ajAnim(); }
+const FUENTES_INFO = [
+ {i:'🌤️', n:'El Tiempo', d:'Pronóstico: Open-Meteo · Alertas: NWS San Juan', l:[['Open-Meteo','Pronóstico por pueblo','https://open-meteo.com'],['NWS San Juan','Alertas y avisos oficiales','https://www.weather.gov/sju/']]},
+ {i:'📡', n:'Radar', d:'Radar Doppler de Cayey (TJUA), NWS', l:[['NWS San Juan','Radar TJUA','https://radar.weather.gov/station/tjua/standard']]},
+ {i:'🌀', n:'Huracanes', d:'Centro Nacional de Huracanes (NOAA)', l:[['Centro Nacional de Huracanes','Ciclones, conos y perspectivas','https://www.nhc.noaa.gov/?atlc']]},
+ {i:'💧', n:'Embalses', d:'Niveles: USGS · Fases: AAA', l:[['USGS Caribe','Lecturas de los embalses','https://waterdata.usgs.gov/pr/'],['AAA','Autoridad de Acueductos','https://www.acueductospr.com']]},
+ {i:'🌊', n:'Ríos', d:'NWS (categorías de inundación) y USGS', l:[['NWPS','Niveles y categorías','https://water.noaa.gov/'],['USGS','Sensores de los ríos','https://waterdata.usgs.gov/pr/']]},
+ {i:'🏖️', n:'Playas', d:'Pronóstico: NWS San Juan · Boyas y mareas: NOAA', l:[['NWS San Juan','Pronóstico de playas','https://forecast.weather.gov/product.php?site=SJU&issuedby=SJU&product=SRF'],['NOAA Mareas','Predicción de mareas','https://tidesandcurrents.noaa.gov'],['NDBC','Boyas del mar','https://www.ndbc.noaa.gov']]},
+ {i:'📈', n:'Sismos', d:'Red Sísmica de Puerto Rico (UPRM) y USGS', l:[['Red Sísmica de Puerto Rico','Localización, magnitud y sismos sentidos','https://redsismica.uprm.edu/spanish/'],['USGS','Catálogo de sismos y reportes de “¿Lo sentiste?”','https://earthquake.usgs.gov']]},
+ {i:'⛽', n:'Gasolina', d:'Precios de referencia por marca: DACO', l:[['DACO','Departamento de Asuntos del Consumidor','https://www.daco.pr.gov/recursos']]},
+ {i:'🎱', n:'Lotería', d:'Resultados: LotteryUSA', l:[['LotteryUSA','Resultados de Puerto Rico','https://www.lotteryusa.com/puerto-rico/']]},
+ {i:'📰', n:'Noticias', d:'Prensa Abierta, El Nuevo Día, Primera Hora, Metro, NotiCel y El Vocero', l:[['Prensa Abierta','prensaabierta.com','https://prensaabierta.com'],['El Nuevo Día','elnuevodia.com','https://www.elnuevodia.com'],['Primera Hora','primerahora.com','https://www.primerahora.com'],['Metro','metro.pr','https://www.metro.pr'],['NotiCel','noticel.com','https://www.noticel.com'],['El Vocero','elvocero.com','https://www.elvocero.com']]}
+];
+function ajAcerca(){
+  openModal(subHead('Acerca de')+`<div style="padding:14px"><div class="card row"><img src="logo.png" style="width:56px;height:56px;border-radius:14px"><div><b style="font-size:20px">Mi Isla</b><div class="mut">Lo que pasa en Puerto Rico, en un solo sitio.</div></div></div>
+  <div class="slab">FUENTES DE LOS DATOS</div><div class="sgroup">${FUENTES_INFO.map((f,i)=>fila(f.i,'var(--card2)',f.n,f.d,`verFuente(${i})`)).join('')}</div>
+  <div class="foot">Mi Isla no es una app del gobierno. Los datos son de las agencias y medios mencionados.</div></div><div class="sheet" id="sheet" onclick="if(event.target===this)this.classList.remove('open')"><div class="sheetb" id="sheetb"></div></div>`);
+}
+function verFuente(i){
+  const f = FUENTES_INFO[i];
+  document.getElementById('sheetb').innerHTML = `<div class="grab"></div><b style="font-size:22px">${f.n}</b>${f.l.map(x=>`<a class="flink" href="${x[2]}"><div style="flex:1"><b>${x[0]}</b><div class="mut">${x[1]}</div><div class="mut">${x[2].replace(/^https?:\/\/(www\.)?/,'').split('/')[0]}</div></div><span>↗</span></a>`).join('')}`;
+  document.getElementById('sheet').classList.add('open');
+}
+
 function elegirPueblo(){
   openModal(`<header><button class="icon-btn" onclick="openAjustes()">←</button><h1 style="font-size:22px">Mi pueblo</h1></header>
   ${PUEBLOS.map(p=>`<div class="pueblo ${p[0]===pueblo?'on':''}" onclick="setPueblo('${p[0]}')">${p[0]}</div>`).join('')}`);
@@ -1054,6 +1226,7 @@ window.appBack = ()=>{
   if (EN_MAS.includes(tab)){ go('mas'); return true; }
   if (tab!=='tiempo'){ go('tiempo'); return true; } return false;
 };
+aplicaTema(); activaTraduccion();
 go('tiempo');
 </script>
 </body>
