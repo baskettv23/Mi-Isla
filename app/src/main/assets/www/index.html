@@ -721,11 +721,11 @@ const COSTAS = {
  'culebra':{n:'Culebra', marea:'9752235', boya:'41056', lat:18.31, lon:-65.3},
  'vieques':{n:'Vieques', marea:'9752619', boya:'41056', lat:18.1, lon:-65.47}
 };
-const RIESGO = {low:{n:'Bajo',c:'#22c55e'}, moderate:{n:'Moderado',c:'#eab308'}, high:{n:'Alto',c:'#ef4444'}};
+const RIESGO = {low:{n:'Bajo',c:'#22c55e'}, moderate:{n:'Moderado',c:'#eab308'}, high:{n:'Alto',c:'#ef4444'}, 'high risk':{n:'Alto',c:'#ef4444'}};
 const TRAD = [[/mostly sunny/gi,'mayormente soleado'],[/partly sunny/gi,'parcialmente soleado'],[/mostly cloudy/gi,'mayormente nublado'],[/partly cloudy/gi,'parcialmente nublado'],[/sunny/gi,'soleado'],[/cloudy/gi,'nublado'],
  [/numerous showers/gi,'numerosos aguaceros'],[/scattered showers/gi,'aguaceros dispersos'],[/isolated showers/gi,'aguaceros aislados'],[/showers likely/gi,'probables aguaceros'],[/thunderstorms/gi,'tronadas'],[/showers/gi,'aguaceros'],
  [/ with /gi,' con '],[/ and /gi,' y '],[/until/gi,'hasta'],[/then/gi,'luego'],[/around/gi,'alrededor de'],[/feet/gi,'pies'],[/foot/gi,'pie'],[/ to /gi,' a '],[/winds?/gi,'viento'],
- [/\bEast\b/g,'del este'],[/\bNortheast\b/g,'del noreste'],[/\bSoutheast\b/g,'del sureste'],[/\bNorth\b/g,'del norte'],[/\bSouth\b/g,'del sur'],[/\bWest\b/g,'del oeste'],[/\bvariable\b/gi,'variables'],[/less than/gi,'menos de']];
+ [/\bEast\b/g,'del este'],[/\bNortheast\b/g,'del noreste'],[/\bSoutheast\b/g,'del sureste'],[/\bNorth\b/g,'del norte'],[/\bSouth\b/g,'del sur'],[/\bWest\b/g,'del oeste'],[/\bvariable\b/gi,'variables'],[/less than/gi,'menos de'],[/or less/gi,'o menos'],[/or more/gi,'o más']];
 const tradu = s => { TRAD.forEach(([a,b])=>s=s.replace(a,b)); return s.replace(/\.$/,'').replace(/^./,c=>c.toUpperCase()); };
 let playaData = null, playaT = null, playaSel = null, mareas = {}, boyas = {};
 async function playas(){
@@ -767,32 +767,66 @@ async function playas(){
   if (tab==='playas') pintaPlayas();
 }
 function zonaDe(z){ const n = z.nombreZ.toLowerCase(); const k = Object.keys(COSTAS).find(k=>n.startsWith(k)); return k ? {...COSTAS[k], code:k.replace(/ /g,'_')} : null; }
+// Playas conocidas: [nombre, pueblo, costa, lat, lon]
+const PLAYAS = [
+ ['Isla Verde','Carolina','san juan',18.445,-66.016],['Balneario de Carolina','Carolina','san juan',18.448,-65.998],['Ocean Park','San Juan','san juan',18.456,-66.055],
+ ['Condado','San Juan','san juan',18.459,-66.075],['El Escambrón','San Juan','san juan',18.466,-66.090],['Punta Salinas','Toa Baja','san juan',18.470,-66.185],
+ ['Piñones','Loíza','northeast',18.444,-65.945],['Balneario de Luquillo (La Monserrate)','Luquillo','northeast',18.384,-65.719],['La Pared','Luquillo','northeast',18.390,-65.726],
+ ['Playa Azul','Luquillo','northeast',18.385,-65.708],['Seven Seas','Fajardo','northeast',18.371,-65.637],['Playa Colorá','Fajardo','northeast',18.383,-65.629],
+ ['Balneario Nolo Morales','Dorado','north central',18.476,-66.270],['Cerro Gordo','Vega Alta','north central',18.484,-66.343],['Puerto Nuevo','Vega Baja','north central',18.494,-66.396],
+ ['Mar Chiquita','Manatí','north central',18.474,-66.485],['Poza del Obispo','Arecibo','north central',18.481,-66.701],['Balneario de Hatillo','Hatillo','north central',18.488,-66.815],
+ ['Guajataca','Quebradillas','northwest',18.493,-66.951],['Jobos','Isabela','northwest',18.513,-67.075],['Montones','Isabela','northwest',18.511,-67.066],
+ ['Shacks','Isabela','northwest',18.517,-67.101],['Crash Boat','Aguadilla','northwest',18.457,-67.163],['Survival Beach','Aguadilla','northwest',18.509,-67.130],
+ ['Sandy Beach','Rincón','mayaguez',18.373,-67.255],['Domes','Rincón','mayaguez',18.364,-67.270],['Tres Palmas','Rincón','mayaguez',18.351,-67.264],
+ ['Balneario de Rincón','Rincón','mayaguez',18.338,-67.252],['Tres Hermanos','Añasco','mayaguez',18.270,-67.181],['Balneario de Mayagüez','Mayagüez','mayaguez',18.223,-67.166],
+ ['Buyé','Cabo Rojo','southwest',18.054,-67.198],['Boquerón','Cabo Rojo','southwest',18.025,-67.172],['El Combate','Cabo Rojo','southwest',17.976,-67.212],
+ ['Playa Sucia (La Playuela)','Cabo Rojo','southwest',17.935,-67.191],['La Parguera','Lajas','southwest',17.973,-67.046],['Caña Gorda','Guánica','southwest',17.954,-66.880],
+ ['El Tuque','Ponce','ponce',17.982,-66.672],['Isla Caja de Muertos','Ponce','ponce',17.892,-66.523],['Balneario de Santa Isabel','Santa Isabel','ponce',17.957,-66.405],
+ ['Punta Guilarte','Arroyo','southeast',17.955,-66.040],['Playa de Patillas','Patillas','southeast',17.975,-65.995],['Playa Emajagua','Maunabo','southeast',18.004,-65.886],
+ ['Playa Lucía','Yabucoa','southeast',18.035,-65.832],['Punta Santiago','Humacao','southeast',18.165,-65.741],['Palmas del Mar','Humacao','southeast',18.085,-65.790],
+ ['Flamenco','Culebra','culebra',18.330,-65.318],['Tamarindo','Culebra','culebra',18.318,-65.318],['Zoni','Culebra','culebra',18.320,-65.256],
+ ['Sun Bay (Sombé)','Vieques','vieques',18.096,-65.462],['Caracas (Red Beach)','Vieques','vieques',18.104,-65.399],['La Chiva (Blue Beach)','Vieques','vieques',18.112,-65.385],['Esperanza','Vieques','vieques',18.094,-65.472]
+];
+let playaQ = '', playaRiesgo = 'todos';
 function pintaPlayas(){
-  const rows = playaData.map(z=>({z, c:zonaDe(z), hoy:z.per[0]||{}})).filter(r=>r.c);
-  if (!playaSel || !rows.find(r=>r.c.code===playaSel)) playaSel = rows[0] && rows[0].c.code;
-  const s = rows.find(r=>r.c.code===playaSel);
-  const rg = k => RIESGO[(k||'').toLowerCase()] || {n:k||'—', c:'#64748b'};
+  const sin = s => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const zonas = {}; playaData.forEach(z=>{ const c = zonaDe(z); if (c) zonas[c.code.replace(/_/g,' ')] = {z, c, hoy:z.per[0]||{}}; });
+  const rg = k => RIESGO[(k||'').toLowerCase()] || {n:k||'—', c:'#64748b', k:'?'};
+  let rows = PLAYAS.map(p=>{ const zn = zonas[p[2]]; return zn ? {n:p[0], pueblo:p[1], lat:p[3], lon:p[4], id:sin(p[0]).replace(/[^a-z0-9]/g,''), zn, r:rg(zn.hoy.rip), rk:(zn.hoy.rip||'').toLowerCase()} : null; }).filter(Boolean);
+  const cnt = k => rows.filter(r=>r.rk===k).length;
+  const ch = [{k:'todos',n:'Todas'}].concat(['high','moderate','low'].map(k=>({k, n:RIESGO[k].n, color:RIESGO[k].c, cnt:cnt(k)})).filter(c=>c.cnt));
+  let vis = playaRiesgo==='todos' ? rows : rows.filter(r=>r.rk===playaRiesgo);
+  const q = sin(playaQ); if (q) vis = vis.filter(r=>sin(r.n+' '+r.pueblo).includes(q));
+  if (!playaSel || !rows.find(r=>r.id===playaSel)) playaSel = (rows.find(r=>r.n==='Isla Verde')||rows[0]||{}).id;
+  const s = rows.find(r=>r.id===playaSel);
   const marea = st => (mareas[st]||[]).filter(p=>Date.parse(p.t.replace(' ','T'))>Date.now()-3600e3).slice(0,4)
      .map(p=>`<div><span>${p.type==='H'?'🌊 Alta':'〰️ Baja'}</span><b>${hora(Date.parse(p.t.replace(' ','T')))}</b><span class="mut">${parseFloat(p.v).toFixed(1)} pies</span></div>`).join('');
   let det = '';
   if (s){
-    const b = boyas[s.c.boya]||{}, h = s.hoy;
-    det = `<div class="card sel"><div class="row"><i class="dot" style="background:${rg(h.rip).c}"></i><div class="nm" style="flex:1"><b style="font-size:19px;white-space:normal">${esc(s.c.n)}</b>${s.z.incl?`<div class="mut" style="white-space:normal">Playas de ${esc(s.z.incl)}</div>`:''}</div></div>
+    const c = s.zn.c, z = s.zn.z, h = s.zn.hoy, b = boyas[c.boya]||{};
+    det = `<div class="card sel"><div class="row"><i class="dot" style="background:${s.r.c}"></i><div class="nm" style="flex:1"><b style="font-size:20px;white-space:normal">${esc(s.n)}</b><div class="mut">${esc(s.pueblo)} · Costa ${esc(c.n.replace(' y alrededores',''))}</div></div><span class="pill" style="background:${s.r.c};color:#111;font-size:14px">${s.r.n}</span></div>
       <div class="pgrid">
-        <div><span class="mut">Corrientes</span><b style="color:${rg(h.rip).c}">${rg(h.rip).n}</b></div>
+        <div><span class="mut">Corrientes</span><b style="color:${s.r.c}">${s.r.n}</b></div>
         <div><span class="mut">Olas</span><b>${h.surf?esc(tradu(h.surf).replace(/alrededor de /i,'~')):'—'}</b></div>
         <div><span class="mut">Agua</span><b>${b.agua!=null?Math.round(b.agua*9/5+32)+'°F':'—'}</b></div>
         <div><span class="mut">Boya</span><b>${b.ola!=null?(b.ola*3.281).toFixed(1)+' pies':'—'}</b>${b.per?`<span class="mut">cada ${b.per} s</span>`:''}</div>
       </div>
+      ${s.r.n==='Alto'?`<div class="card alert" style="margin:12px 0 0;border-left-color:var(--red)">⚠️ Corrientes peligrosas: mejor no meterse al agua hoy.</div>`:''}
       ${h.tiempo?`<div style="margin-top:10px">☁️ ${esc(tradu(h.tiempo))}</div>`:''}${h.viento?`<div class="mut" style="margin-top:4px">💨 ${esc(tradu(h.viento))}</div>`:''}
-      ${mareas[s.c.marea]&&mareas[s.c.marea].length?`<div class="h2" style="margin:14px 0 6px;font-size:16px">Mareas</div><div class="mareas">${marea(s.c.marea)}</div>`:''}
-      ${s.z.per.length>1?`<div class="h2" style="margin:14px 0 4px;font-size:16px">Próximos días</div>${s.z.per.slice(1,5).map(p=>`<div class="day" style="grid-template-columns:90px 1fr"><b>${esc(diaSRF(p.p))}</b><span class="mut">${p.rip?`Corrientes ${rg(p.rip).n.toLowerCase()} · `:''}${esc(tradu(p.surf||''))}</span></div>`).join('')}`:''}
+      ${mareas[c.marea]&&mareas[c.marea].length?`<div class="h2" style="margin:14px 0 6px;font-size:16px">Mareas</div><div class="mareas">${marea(c.marea)}</div>`:''}
+      ${z.per.length>1?`<div class="h2" style="margin:14px 0 4px;font-size:16px">Próximos días</div>${z.per.slice(1,5).map(p=>`<div class="day" style="grid-template-columns:90px 1fr"><b>${esc(diaSRF(p.p))}</b><span class="mut">${p.rip?`Corrientes ${rg(p.rip).n.toLowerCase()} · `:''}${esc(tradu(p.surf||''))}</span></div>`).join('')}`:''}
     </div>`;
   }
-  $main.innerHTML = `${actualizado(playaT)}${mapaHTML}${det}<div class="card list">${rows.map(r=>`<div class="it ${r.c.code===playaSel?'on':''}" onclick="selPlaya('${r.c.code}')"><i class="dot" style="background:${rg(r.hoy.rip).c}"></i><div class="nm"><b>${esc(r.c.n)}</b><div class="mut">${r.hoy.surf?'Olas '+esc(tradu(r.hoy.surf).toLowerCase()):''}</div></div><span class="pill" style="background:${rg(r.hoy.rip).c};color:#111">${rg(r.hoy.rip).n}</span></div>`).join('')}</div>
-  <div class="foot">Riesgo de corrientes marinas y oleaje: Servicio Nacional de Meteorología (San Juan). Mareas: NOAA. Olas y temperatura del agua: boyas de NOAA.<br>Si hay riesgo alto, no te metas al agua.</div>`;
-  mapa(document.getElementById('mapa'), rows.map(r=>({id:r.c.code, lat:r.c.lat, lon:r.c.lon, color:rg(r.hoy.rip).c})), selPlaya, playaSel);
+  // Lista agrupada por costa
+  const orden = Object.keys(COSTAS);
+  const grupos = orden.map(k=>({k, it:vis.filter(r=>r.zn.c.code.replace(/_/g,' ')===k)})).filter(g=>g.it.length);
+  $main.innerHTML = `${actualizado(playaT)}<input class="search" placeholder="🔍 Buscar playa o pueblo" value="${esc(playaQ)}" oninput="playaQ=this.value;clearTimeout(window._pq);window._pq=setTimeout(()=>{pintaPlayas();const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)">
+  ${chips(ch, playaRiesgo, 'setPlayaR')}${mapaHTML}${det}
+  ${grupos.map(g=>`<div class="h2" style="font-size:15px;margin:14px 4px 6px">${esc(COSTAS[g.k].n)} <span class="mut">· ${esc(tradu(g.it[0].zn.hoy.surf||'').toLowerCase())}</span></div><div class="card list">${g.it.map(r=>`<div class="it ${r.id===playaSel?'on':''}" onclick="selPlaya('${r.id}')"><i class="dot" style="background:${r.r.c}"></i><div class="nm"><b>${esc(r.n)}</b><div class="mut">${esc(r.pueblo)}</div></div><span class="pill" style="background:${r.r.c};color:#111">${r.r.n}</span></div>`).join('')}</div>`).join('') || '<div class="card mut">No encontré esa playa</div>'}
+  <div class="foot">Corrientes y oleaje: pronóstico del Servicio Nacional de Meteorología para cada costa. Mareas: NOAA. Olas y temperatura del agua: boyas de NOAA.<br>Si hay riesgo alto, no te metas al agua.</div>`;
+  mapa(document.getElementById('mapa'), vis.map(r=>({id:r.id, lat:r.lat, lon:r.lon, color:r.r.c})), selPlaya, playaSel);
 }
+function setPlayaR(k){ playaRiesgo=k; pintaPlayas(); }
 const DIAS_EN = {TODAY:'Hoy',TONIGHT:'Esta noche',SUNDAY:'Domingo',MONDAY:'Lunes',TUESDAY:'Martes',WEDNESDAY:'Miércoles',THURSDAY:'Jueves',FRIDAY:'Viernes',SATURDAY:'Sábado',THIS:'Hoy'};
 const diaSRF = p => DIAS_EN[p.split(' ')[0]] || DIAS_EN[p] || p;
 function selPlaya(c){ playaSel=c; pintaPlayas(); window.scrollTo({top:0,behavior:'smooth'}); }
@@ -903,7 +937,7 @@ const SECCIONES = [
  {k:'huracanes', i:'🌀', n:'Huracanes', d:'Ciclones activos y áreas vigiladas en el Atlántico.', c:'#581c87'},
  {k:'embalses', i:'💧', n:'Embalses', d:'Niveles de los embalses y su fase de la AAA.', c:'#1e3a8a'},
  {k:'rios', i:'🌊', n:'Ríos', d:'Los ríos y sus niveles de inundación.', c:'#14532d'},
- {k:'playas', i:'🏖️', n:'Playas', d:'Corrientes, olas, mareas y temperatura del agua.', c:'#155e75'},
+ {k:'playas', i:'🏖️', n:'Playas', d:'Corrientes, olas y mareas en más de 50 playas.', c:'#155e75'},
  {k:'sismos', i:'📈', n:'Sismos', d:'Los temblores en Puerto Rico y alrededor.', c:'#7c2d12'}
 ];
 function mas(){
