@@ -149,6 +149,7 @@ body.anim .animdemo .wx:nth-child(3n){animation-delay:-1s}body.anim .animdemo .w
 .grab{width:46px;height:5px;border-radius:9px;background:var(--mut);margin:0 auto 14px;opacity:.6}
 a.flink{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--line);color:var(--tx);text-decoration:none}a.flink b{font-size:18px}a.flink>span{font-size:22px;color:var(--mut)}
 .srcb{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#0e7490;color:#fff;margin-left:6px;vertical-align:middle}
+a.lnk{color:#a5b4fc;font-size:17px;font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
@@ -330,7 +331,7 @@ function spark(vals, color, w=90, h=26, lines){
   return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" style="display:block">${ls}<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 let _map = null;
-function mapa(el, puntos, onTap, sel){
+function mapa(el, puntos, onTap, sel, fijo){
   if (_map){ _map.remove(); _map=null; }
   if (!window.L) { el.innerHTML='<div class="mut" style="padding:20px">Mapa no disponible</div>'; return; }
   _map = L.map(el, {zoomControl:false, attributionControl:true, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false}).setView([18.22,-66.45], 8);
@@ -338,12 +339,13 @@ function mapa(el, puntos, onTap, sel){
   const b=[];
   puntos.forEach(p=>{
     const on = p.id===sel;
-    L.circleMarker([p.lat,p.lon],{radius:on?11:7, color:on?'#fff':'#0008', weight:on?3:1, fillColor:p.color, fillOpacity:.95})
+    L.circleMarker([p.lat,p.lon],{radius:p.r?(on?p.r+3:p.r):(on?11:7), color:on?'#fff':'#0008', weight:on?3:1, fillColor:p.color, fillOpacity:.95})
       .addTo(_map).on('click',()=>onTap(p.id));
     b.push([p.lat,p.lon]);
   });
   const s = puntos.find(p=>p.id===sel);
-  if (s) _map.setView([s.lat,s.lon], 11);
+  if (fijo) _map.setView([18.3,-66.2], 7);
+  else if (s) _map.setView([s.lat,s.lon], 11);
   else if (b.length>1) _map.fitBounds(b,{padding:[18,18]});
   else if (b.length===1) _map.setView(b[0], 11);
 }
@@ -532,53 +534,73 @@ function abrirRio(g){ rioAbiertos[g]=!rioAbiertos[g]; pintaRios(); }
 // ---------- SISMOS (USGS, incluye lo de la Red Sísmica de PR) ----------
 let sisDias = store.get('sisDias',7);
 const magColor = m => m>=5?'#ef4444':m>=4?'#f97316':m>=3?'#eab308':m>=2?'#a3e635':'#67e8f9';
-let sisFuente = store.get('sisFuente','pr'), sisData = [];
+let sisData = [], sisFiltro = 'todos', sisSel = null, sisT = null;
+function distKm(a1,o1,a2,o2){ const r=x=>x*Math.PI/180, R=6371, h=Math.sin(r(a2-a1)/2)**2+Math.cos(r(a1))*Math.cos(r(a2))*Math.sin(r(o2-o1)/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function rumboEs(a1,o1,a2,o2){
+  const y=Math.sin((o2-o1)*Math.PI/180)*Math.cos(a2*Math.PI/180), x=Math.cos(a1*Math.PI/180)*Math.sin(a2*Math.PI/180)-Math.sin(a1*Math.PI/180)*Math.cos(a2*Math.PI/180)*Math.cos((o2-o1)*Math.PI/180);
+  const b=(Math.atan2(y,x)*180/Math.PI+360)%360; return ['norte','noreste','este','sureste','sur','suroeste','oeste','noroeste'][Math.round(b/45)%8];
+}
+// "A 71 km al norte de Dorado": el pueblo más cercano al epicentro
+function dondePR(lat, lon){
+  let best=null, d=1e9; PUEBLOS.forEach(p=>{ const k=distKm(p[1],p[2],lat,lon); if (k<d){ d=k; best=p; } });
+  if (d < 4) return `En ${best[0]}`;
+  return `A ${Math.round(d)} km al ${rumboEs(best[1],best[2],lat,lon)} de ${best[0]}`;
+}
+function cuandoEs(t){
+  const d=new Date(t), hoy=new Date(), ay=new Date(Date.now()-86400e3);
+  const h=d.toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'}).replace(/\s?([ap])\.?\s?m\.?/i,(m,x)=>x.toLowerCase()+'m');
+  if (d.toDateString()===hoy.toDateString()) return `Hoy, ${h}`;
+  if (d.toDateString()===ay.toDateString()) return `Ayer, ${h}`;
+  return `${d.toLocaleDateString(LOC(),{day:'numeric',month:'short'}).replace('.','')}, ${h}`;
+}
+const magCol = g => g>=5?'#dc2626':g>=4?'#f97316':g>=3?'#eab308':g>=2.5?'#facc15':'#64748b';
 async function sismos(){
-  loading();
+  if (!sisData.length) loading();
   const start = new Date(Date.now()-sisDias*86400e3).toISOString().slice(0,19);
   const B = [-68.6,17.2,-64.4,19.9];
-  const base = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=${B[1]}&maxlatitude=${B[3]}&minlongitude=${B[0]}&maxlongitude=${B[2]}&orderby=time&limit=400`;
-  let feats;
+  const base = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=${B[1]}&maxlatitude=${B[3]}&minlongitude=${B[0]}&maxlongitude=${B[2]}&orderby=time&limit=500`;
   try {
-    // La Red Sísmica de Puerto Rico (UPRM) publica su catálogo como "pr" en el sistema del USGS
-    feats = await cached('sis'+sisDias+sisFuente, 5*60e3, ()=>getJSON(base + (sisFuente==='pr'?'&catalog=pr':'')).then(j=>j.features)
-      .catch(e=>{ if (sisFuente==='pr') return getJSON(base).then(j=>j.features.filter(f=>/pr/.test(f.properties.sources||f.properties.net||''))); throw e; }));
+    // Catálogo de la Red Sísmica de Puerto Rico (UPRM), que se publica como "pr" en el sistema del USGS
+    sisData = await cached('sis'+sisDias, 5*60e3, ()=>getJSON(base+'&catalog=pr').then(j=>j.features)
+      .catch(()=>getJSON(base).then(j=>j.features)));
+    sisT = cache['sis'+sisDias].t;
+  } catch(e){ return fail(e,'sismos'); }
+  if (tab==='sismos') pintaSis();
+}
+function pintaSis(){
+  const all = sisData;
+  const sentidos = all.filter(f=>(f.properties.felt||0)>0), m3 = all.filter(f=>(f.properties.mag||0)>=3);
+  const vis = sisFiltro==='sentidos' ? sentidos : sisFiltro==='m3' ? m3 : all;
+  if (!sisSel || !vis.find(f=>f.id===sisSel)) sisSel = (vis.find(f=>(f.properties.mag||0)>=3) || vis[0] || {}).id;
+  const s = vis.find(f=>f.id===sisSel);
+  const ch = [{k:'todos',n:'Todos',cnt:all.length},{k:'sentidos',n:'Sentidos',cnt:sentidos.length},{k:'m3',n:'M3 o más',cnt:m3.length}];
+  let det = '';
+  if (s){
+    const p = s.properties, [lon,lat,dep] = s.geometry.coordinates, g = p.mag;
+    det = `<div class="card sel"><div class="row" style="align-items:flex-start"><div class="mag" style="background:${magCol(g||0)};width:62px;height:62px;font-size:24px;color:#111">${g!=null?g.toFixed(1):'?'}</div>
+      <div class="nm" style="flex:1"><b style="font-size:20px;white-space:normal">${esc(dondePR(lat,lon))}</b><div class="mut" style="font-size:15px">${cuandoEs(p.time)} · ${Math.round(dep)} km de profundidad</div></div></div>
+      <div class="mut" style="margin-top:10px">${p.status==='reviewed'?'✅ Revisado por un sismólogo.':'⏳ Localización automática, sin revisar todavía.'}</div>
+      ${p.felt?`<div class="mut" style="margin-top:4px">🙋 ${p.felt} persona${p.felt>1?'s':''} lo sintieron.</div>`:''}
+      <div class="mut" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📍 Según ${p.net==='pr'?'la Red Sísmica':'USGS'}: ${esc(p.place||'')}</div>
+      ${p.url?`<div class="row" style="justify-content:flex-end;gap:22px;margin-top:10px"><a class="lnk" href="${esc(p.url)}/tellus">¿Lo sentiste?</a><a class="lnk" href="${esc(p.url)}">Ver en USGS</a></div>`:''}</div>`;
   }
-  catch(e){ return fail(e,'sismos'); }
-  if (tab!=='sismos') return;
-  sisData = feats;
-  const m = mapSvg(B, 1000);
-  const dots = feats.slice().reverse().map((f,i)=>{ const [lon,lat]=f.geometry.coordinates, g=f.properties.mag||0, [x,y]=m.P(lon,lat);
-    return `<circle cx="${x}" cy="${y}" r="${4+g*3.2}" fill="${magColor(g)}" fill-opacity=".75" stroke="#000" stroke-opacity=".4" onclick="verSismo(${feats.length-1-i})"/>`; }).join('');
-  const fuertes = feats.filter(f=>(f.properties.mag||0)>=3).length, sentidos = feats.filter(f=>(f.properties.felt||0)>0).length;
-  $main.innerHTML = `<div class="seg">${[['pr','Red Sísmica de PR'],['todos','Todos (USGS)']].map(([k,n])=>`<button class="${sisFuente===k?'on':''}" onclick="setSisF('${k}')">${n}</button>`).join('')}</div>
+  $main.innerHTML = `${actualizado(sisT)}${chips(ch, sisFiltro, 'setSisFil')}${mapaHTML}${det}
   <div class="seg">${[1,7,30].map(d=>`<button class="${sisDias===d?'on':''}" onclick="setSis(${d})">${d===1?'24 horas':d+' días'}</button>`).join('')}</div>
-  <div class="card" style="padding:8px">${m.svg(dots)}</div>
-  <div class="card row" style="justify-content:space-around;text-align:center"><div><b style="font-size:24px">${feats.length}</b><div class="mut">sismos</div></div><div><b style="font-size:24px;color:var(--yel)">${fuertes}</b><div class="mut">de 3.0 o más</div></div><div><b style="font-size:24px;color:var(--org)">${sentidos}</b><div class="mut">sentidos</div></div></div>
-  <div class="card list">${feats.slice(0,200).map((f,i)=>{ const p=f.properties, g=p.mag;
-    return `<div class="it" onclick="verSismo(${i})"><div class="mag" style="background:${magColor(g||0)}">${g!=null?g.toFixed(1):'?'}</div><div class="nm"><b>${esc(lugar(p.place))}${p.net==='pr'?'<span class="srcb">RSPR</span>':''}</b><div class="mut">${hace(p.time)} · ${new Date(p.time).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${Math.round(f.geometry.coordinates[2])} km prof.${p.felt?` · 🙋 ${p.felt} lo sintieron`:''}</div></div></div>`; }).join('') || '<div class="mut">Sin sismos en este periodo</div>'}</div>
-  <a class="card row" href="https://redsismica.uprm.edu/spanish/" style="text-decoration:none;color:var(--tx)"><div style="font-size:30px">🏛️</div><div style="flex:1"><b>Red Sísmica de Puerto Rico</b><div class="mut">Recinto Universitario de Mayagüez · redsismica.uprm.edu</div></div><span>↗</span></a>
-  <div class="foot">${sisFuente==='pr'?'Catálogo de la Red Sísmica de Puerto Rico (UPRM), publicado a través del USGS. Incluye temblores pequeños.':'Todos los sismos de la región en el catálogo del USGS.'}</div>`;
+  <div class="list">${vis.filter(f=>f.id!==sisSel).slice(0,200).map(f=>{ const p=f.properties, g=p.mag, [lon,lat,dep]=f.geometry.coordinates;
+    return `<div class="it" onclick="selSis('${f.id}')"><div class="mag" style="background:${magCol(g||0)};color:#111">${g!=null?g.toFixed(1):'?'}</div><div class="nm"><b style="font-size:17px">${esc(dondePR(lat,lon))}</b><div class="mut">${cuandoEs(p.time)} · ${Math.round(dep)} km prof.${p.felt?' · 🙋 sentido':''}</div></div></div>`; }).join('') || '<div class="card mut">Sin sismos en este periodo</div>'}</div>
+  <a class="card row" href="https://redsismica.uprm.edu/spanish/" style="text-decoration:none;color:var(--tx);margin-top:10px"><div style="font-size:30px">🏛️</div><div style="flex:1"><b>Red Sísmica de Puerto Rico</b><div class="mut">Recinto Universitario de Mayagüez · redsismica.uprm.edu</div></div><span>↗</span></a>
+  <div class="foot">Sismos en Puerto Rico y alrededor localizados por la Red Sísmica de Puerto Rico (UPRM), publicados a través del USGS.</div>`;
+  mapa(document.getElementById('mapa'), vis.slice().reverse().map(f=>({id:f.id, lat:f.geometry.coordinates[1], lon:f.geometry.coordinates[0], color:magCol(f.properties.mag||0), r:3+Math.max(0,(f.properties.mag||0))*2.6})), selSis, sisSel, true);
 }
-function setSisF(k){ sisFuente=k; store.set('sisFuente',k); sismos(); }
-function verSismo(i){
-  const f = sisData[i]; if (!f) return; const p = f.properties, [lon,lat,dep] = f.geometry.coordinates, g = p.mag;
-  const m = mapSvg([lon-1.2, lat-0.6, lon+1.2, lat+0.6], 1000); const [x,y] = m.P(lon,lat);
-  openModal(`<header><button class="icon-btn" onclick="closeModal()">←</button><h1 style="font-size:20px">Sismo de ${g!=null?g.toFixed(1):'?'}</h1></header><div style="padding:14px">
-   <div class="card" style="padding:8px">${m.svg(`<circle cx="${x}" cy="${y}" r="40" fill="${magColor(g||0)}" fill-opacity=".25"/><circle cx="${x}" cy="${y}" r="12" fill="${magColor(g||0)}" stroke="#000"/>`)}</div>
-   <div class="card"><div class="row"><div class="mag" style="background:${magColor(g||0)};width:60px;height:60px;font-size:22px">${g!=null?g.toFixed(1):'?'}</div><div class="nm" style="flex:1"><b style="font-size:18px;white-space:normal">${esc(lugar(p.place))}</b><div class="mut">${new Date(p.time).toLocaleString(LOC(),{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',second:'2-digit'})}</div></div></div>
-   <div class="pgrid" style="grid-template-columns:repeat(3,1fr)"><div><span class="mut">Magnitud</span><b>${g!=null?g.toFixed(2):'—'} ${esc(p.magType||'')}</b></div><div><span class="mut">Profundidad</span><b>${dep.toFixed(1)} km</b></div><div><span class="mut">Lo sintieron</span><b>${p.felt||0}</b></div></div>
-   <div class="mut" style="margin-top:10px">Lat ${lat.toFixed(3)}°, Lon ${lon.toFixed(3)}° · ${p.net==='pr'?'Localizado por la Red Sísmica de Puerto Rico':'Red: '+esc((p.net||'').toUpperCase())}${p.status==='reviewed'?' · revisado':' · automático'}</div></div>
-   ${p.url?`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${esc(p.url)}">Ver en USGS</a><a class="btn" style="display:block;text-align:center;text-decoration:none;background:var(--card2);color:var(--tx)" href="${esc(p.url)}/tellus">¿Lo sentiste? Repórtalo</a>`:''}
-   <a class="btn" style="display:block;text-align:center;text-decoration:none;background:#0e7490" href="https://redsismica.uprm.edu/spanish/">Red Sísmica de Puerto Rico</a></div>`);
-}
+function setSisFil(k){ sisFiltro=k; pintaSis(); }
+function selSis(id){ sisSel=id; pintaSis(); window.scrollTo({top:0,behavior:'smooth'}); }
 function lugar(s){
   if (!s) return 'Región de Puerto Rico';
   return s.replace(/(\d+(\.\d+)?) km ([NSEW]{1,3}) of /, (m,km,_,d)=>`${km} km al ${d.replace(/N/g,'N').replace(/S/g,'S').replace(/E/g,'E').replace(/W/g,'O')} de `)
           .replace(/, Puerto Rico$/,'').replace('Puerto Rico region','Región de Puerto Rico').replace('Virgin Islands region','Región de Islas Vírgenes')
           .replace('Dominican Republic','Rep. Dominicana').replace('U.S. Virgin Islands','Islas Vírgenes (EE.UU.)').replace('British Virgin Islands','Islas Vírgenes Británicas').replace('Mona Passage','Pasaje de la Mona');
 }
-function setSis(d){ sisDias=d; store.set('sisDias',d); sismos(); }
+function setSis(d){ sisDias=d; store.set('sisDias',d); sisData=[]; sismos(); }
 
 // ---------- Texto de una página web, en pedacitos (para leer DACO y la lotería) ----------
 function tokens(doc){
