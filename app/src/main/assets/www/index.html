@@ -114,6 +114,7 @@ a.nt.big{flex-direction:column;padding:0;overflow:hidden}a.nt.big img{width:100%
 .card.mas{display:flex;align-items:center;gap:14px;padding:16px}.card.mas b{font-size:20px}
 .mi{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;flex:none}
 .chev{width:36px;height:36px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:22px}
+.play{width:48px;height:48px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:20px;flex:none}
 </style>
 </head>
 <body>
@@ -257,7 +258,7 @@ async function tiempo(){
     return `<div class="day"><div>${i===0?'Hoy':dias[new Date(t+'T12:00').getDay()]}<div class="mut">💧${d.precipitation_probability_max[i]??0}%</div></div><div style="font-size:22px">${wmo(d.weather_code[i])[0]}</div>
     <div class="row" style="gap:0"><span class="mut" style="width:34px;text-align:right">${Math.round(d.temperature_2m_min[i])}°</span><div style="flex:1;position:relative;height:6px;background:var(--card2);border-radius:9px;margin:0 8px"><div class="bar" style="position:absolute;left:${a}%;width:${Math.max(4,b-a)}%;margin:0;top:0"></div></div></div><b style="text-align:right">${Math.round(d.temperature_2m_max[i])}°</b></div>`;}).join('')}</div>
   <div class="foot">Pronóstico: Open-Meteo · Alertas: Servicio Nacional de Meteorología</div>`;
-  $main.innerHTML = html;
+  $main.innerHTML = `<div class="row" style="gap:10px;margin-bottom:12px"><button class="chip" style="flex:1;justify-content:center" onclick="go('radar')">📡 Radar</button><button class="chip" style="flex:1;justify-content:center" onclick="go('huracanes')">🌀 Huracanes</button></div>` + html;
 }
 function verAlerta(i){
   const pr = window._alertas[i].properties;
@@ -796,8 +797,110 @@ const DIAS_EN = {TODAY:'Hoy',TONIGHT:'Esta noche',SUNDAY:'Domingo',MONDAY:'Lunes
 const diaSRF = p => DIAS_EN[p.split(' ')[0]] || DIAS_EN[p] || p;
 function selPlaya(c){ playaSel=c; pintaPlayas(); window.scrollTo({top:0,behavior:'smooth'}); }
 
+// ---------- RADAR (radar de Cayey TJUA del Servicio Nacional de Meteorología) ----------
+const WMS_RADAR = 'https://opengeo.ncep.noaa.gov/geoserver/tjua/ows';
+let radarFrames = [], radarLayers = [], radarIdx = 0, radarTimer = null;
+function paraRadar(){ if (radarTimer){ clearInterval(radarTimer); radarTimer=null; } }
+function baseMapa(el, centro, zoom){
+  if (_map){ _map.remove(); _map=null; }
+  _map = L.map(el, {zoomControl:true, attributionControl:true, zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false}).setView(centro, zoom);
+  const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_${s}/MapServer/tile/{z}/{y}/{x}`;
+  L.tileLayer(esri('Base'),{maxZoom:16, attribution:'© Esri · NOAA'}).addTo(_map);
+  return {ref: L.tileLayer(esri('Reference'),{maxZoom:16, pane:'shadowPane'})};
+}
+async function radar(){
+  paraRadar();
+  $main.innerHTML = `<div class="mapw grande" style="height:62vh" id="mapw"><div id="mapa"></div></div>
+   <div class="card row" style="gap:12px"><button class="play" id="rplay" onclick="toggleRadar()">⏸</button>
+   <div style="flex:1"><input type="range" id="rslide" min="0" max="0" value="0" style="width:100%" oninput="verFrame(+this.value,true)"><div class="mut" id="rtime">Cargando radar…</div></div></div>
+   <div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;font-size:12px"><span class="mut">Lluvia:</span>${['#04e9e7','#019ff4','#02fd02','#01c501','#fdf802','#e5bc00','#fd9500','#fd0000','#d40000','#f800fd'].map(c=>`<i style="width:20px;height:10px;background:${c};display:inline-block;border-radius:2px"></i>`).join('')}<span class="mut">fuerte</span></div></div>
+   <div class="foot">Radar Doppler de Cayey (TJUA), Servicio Nacional de Meteorología. Últimas 2 horas aprox.</div>`;
+  const b = baseMapa(document.getElementById('mapa'), [18.2,-66.4], 8);
+  b.ref.addTo(_map);
+  try {
+    const xml = await cached('radarcap', 4*60e3, ()=>get(WMS_RADAR+'?service=wms&version=1.3.0&request=GetCapabilities'));
+    const d = new DOMParser().parseFromString(xml,'text/xml');
+    const capa = [...d.getElementsByTagName('Layer')].find(l=>{ const n=l.getElementsByTagName('Name')[0]; return n && n.textContent==='tjua_sr_bref'; });
+    const dim = capa && [...capa.getElementsByTagName('Dimension')].find(x=>x.getAttribute('name')==='time');
+    radarFrames = dim ? dim.textContent.trim().split(',').map(s=>s.trim()).filter(Boolean).slice(-12) : [];
+  } catch(e){ radarFrames = []; }
+  if (tab!=='radar') return;
+  if (!radarFrames.length){ document.getElementById('rtime').textContent = 'No se pudo cargar el radar ahora.'; return; }
+  radarLayers = radarFrames.map(t=>L.tileLayer.wms(WMS_RADAR, {layers:'tjua_sr_bref', format:'image/png', transparent:true, version:'1.3.0', opacity:0, TIME:t, attribution:''}).addTo(_map));
+  const sl = document.getElementById('rslide'); sl.max = radarFrames.length-1;
+  verFrame(radarFrames.length-1);
+  radarTimer = setInterval(()=>verFrame((radarIdx+1)%radarFrames.length), 700);
+}
+function verFrame(i, manual){
+  if (manual) { paraRadar(); const p=document.getElementById('rplay'); if (p) p.textContent='▶'; }
+  radarLayers.forEach((l,j)=>l.setOpacity(j===i?0.75:0));
+  radarIdx = i;
+  const sl = document.getElementById('rslide'), tt = document.getElementById('rtime');
+  if (sl) sl.value = i;
+  if (tt) tt.textContent = new Date(radarFrames[i]).toLocaleString('es-PR',{weekday:'short',hour:'numeric',minute:'2-digit'}) + (i===radarFrames.length-1?' · más reciente':'');
+}
+function toggleRadar(){
+  const p = document.getElementById('rplay');
+  if (radarTimer){ paraRadar(); p.textContent='▶'; }
+  else { p.textContent='⏸'; radarTimer = setInterval(()=>verFrame((radarIdx+1)%radarFrames.length), 700); }
+}
+
+// ---------- HURACANES (Centro Nacional de Huracanes) ----------
+const NHC_MAP = 'https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer/export';
+const CLASES = {HU:'Huracán', TS:'Tormenta tropical', TD:'Depresión tropical', STS:'Tormenta subtropical', SD:'Depresión subtropical', PTC:'Potencial ciclón tropical', PC:'Ciclón postropical', TC:'Ciclón tropical', MH:'Huracán mayor'};
+function categoria(mph){ return mph>=157?5:mph>=130?4:mph>=111?3:mph>=96?2:mph>=74?1:0; }
+function distPR(lat, lon){ const R=3959, r=x=>x*Math.PI/180, a=Math.sin(r(lat-18.22)/2)**2+Math.cos(r(18.22))*Math.cos(r(lat))*Math.sin(r(lon+66.5)/2)**2; return Math.round(2*R*Math.asin(Math.sqrt(a))); }
+const RUMBO = {N:'norte',NNE:'nornoreste',NE:'noreste',ENE:'estenoreste',E:'este',ESE:'estesureste',SE:'sureste',SSE:'sursureste',S:'sur',SSW:'sursuroeste',SW:'suroeste',WSW:'oestesuroeste',W:'oeste',WNW:'oestenoroeste',NW:'noroeste',NNW:'nornoroeste'};
+let hurOverlay = null;
+async function huracanes(){
+  $main.innerHTML = `<div class="mapw" style="height:46vh" id="mapw"><div id="mapa"></div></div><div id="hurx"><div class="loading">Cargando…</div></div>`;
+  baseMapa(document.getElementById('mapa'), [19,-62], 4);
+  const pinta = ()=>{
+    if (!_map) return;
+    const b = _map.getBounds(), s = _map.getSize();
+    const url = `${NHC_MAP}?bbox=${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}&bboxSR=4326&imageSR=3857&size=${s.x},${s.y}&format=png32&transparent=true&layers=show:0,1,2,3,398,4,30,56,82,108&f=image&_=${Math.floor(Date.now()/600000)}`;
+    if (hurOverlay) _map.removeLayer(hurOverlay);
+    hurOverlay = L.imageOverlay(url, b, {opacity:.9}).addTo(_map);
+  };
+  pinta(); _map.on('moveend', pinta);
+  L.circleMarker([18.22,-66.5],{radius:5,color:'#fff',weight:2,fillColor:'#ef4444',fillOpacity:1}).addTo(_map).bindTooltip('Puerto Rico');
+  let st = [], two = '';
+  try {
+    const [j, rss] = await Promise.all([
+      cached('nhc', 10*60e3, ()=>getJSON('https://www.nhc.noaa.gov/CurrentStorms.json')),
+      cached('two', 30*60e3, ()=>get('https://www.nhc.noaa.gov/index-at-sp.xml').catch(()=>''))
+    ]);
+    st = (j.activeStorms||[]).filter(s=>/^al/i.test(s.id||s.binNumber||'') || /^AT/i.test(s.binNumber||''));
+    if (rss){
+      const d = new DOMParser().parseFromString(rss,'text/xml');
+      const it = [...d.querySelectorAll('item')].find(i=>/Perspectiva|Perspectivas/i.test(i.querySelector('title').textContent));
+      if (it) two = it.querySelector('description').textContent.replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').trim();
+    }
+  } catch(e){ document.getElementById('hurx').innerHTML = `<div class="card err">No se pudo cargar: ${esc(e.message)}</div>`; return; }
+  if (tab!=='huracanes') return;
+  const cards = st.map(s=>{
+    const mph = Math.round((+s.intensity||0)*1.15078), cat = categoria(mph), clase = s.classification==='HU' && cat>=3 ? 'Huracán mayor' : (CLASES[s.classification]||s.classification);
+    const lat = +s.latitudeNumeric, lon = +s.longitudeNumeric, dist = isNaN(lat)?null:distPR(lat,lon);
+    const col = cat>=3?'#a855f7':cat>=1?'#ef4444':s.classification==='TS'?'#f59e0b':'#38bdf8';
+    return `<div class="card" style="border-left:5px solid ${col}"><div class="row" style="justify-content:space-between"><div><div class="mut">${esc(clase)}${cat?` · categoría ${cat}`:''}</div><b style="font-size:22px">${esc(s.name)}</b></div><div style="font-size:34px">🌀</div></div>
+      <div class="pgrid" style="grid-template-columns:repeat(3,1fr)"><div><span class="mut">Vientos</span><b>${mph} mph</b></div><div><span class="mut">Presión</span><b>${esc(s.pressure||'—')} mb</b></div><div><span class="mut">De PR</span><b>${dist!=null?dist+' mi':'—'}</b></div></div>
+      ${s.movementDir!=null?`<div class="mut" style="margin-top:8px">Se mueve hacia el ${RUMBO[degRumbo(+s.movementDir)]||''} a ${Math.round((+s.movementSpeed||0)*1.15078)} mph${s.lastUpdate?' · '+hace(Date.parse(s.lastUpdate)):''}</div>`:''}
+      ${s.publicAdvisory&&s.publicAdvisory.url?`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${esc(s.publicAdvisory.url)}">Ver boletín</a>`:''}</div>`;
+  }).join('');
+  document.getElementById('hurx').innerHTML = (cards || `<div class="card row"><div style="font-size:34px">✅</div><div><b style="font-size:18px">No hay ciclones activos en el Atlántico</b><div class="mut">Según el Centro Nacional de Huracanes</div></div></div>`)
+   + (two ? `<div class="card"><div class="h2" style="margin-top:0">Perspectiva del trópico</div><div style="white-space:pre-wrap;font-size:14px;line-height:1.45">${esc(limpiaTWO(two))}</div></div>` : '')
+   + `<div class="foot">En el mapa: conos de pronóstico y áreas vigiladas (amarillo, naranja y rojo según la probabilidad de formación).<br>Datos: Centro Nacional de Huracanes (NOAA).</div>`;
+}
+function degRumbo(d){ const k=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; return k[Math.round(((d%360)/22.5))%16]; }
+function limpiaTWO(t){
+  const i = t.search(/Para el Atl[aá]ntico|Para el Atlantico|Atl[aá]ntico Norte/i);
+  return (i>0 ? t.slice(i) : t).replace(/\$\$[\s\S]*/,'').replace(/\n{3,}/g,'\n\n').trim();
+}
+
 // ---------- MÁS ----------
 const SECCIONES = [
+ {k:'radar', i:'📡', n:'Radar', d:'La lluvia en vivo sobre Puerto Rico.', c:'#065f46'},
+ {k:'huracanes', i:'🌀', n:'Huracanes', d:'Ciclones activos y áreas vigiladas en el Atlántico.', c:'#581c87'},
  {k:'embalses', i:'💧', n:'Embalses', d:'Niveles de los embalses y su fase de la AAA.', c:'#1e3a8a'},
  {k:'rios', i:'🌊', n:'Ríos', d:'Los ríos y sus niveles de inundación.', c:'#14532d'},
  {k:'playas', i:'🏖️', n:'Playas', d:'Corrientes, olas, mareas y temperatura del agua.', c:'#155e75'},
@@ -870,9 +973,9 @@ function pintaTitulo(t){
   document.getElementById('hlogo').style.display = x?'none':'';
   document.getElementById('htit').innerHTML = x ? `${x.i} ${x.n}` : 'Mi <b>Isla</b>';
 }
-const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas};
-const EN_MAS = ['embalses','rios','playas','sismos'];
-function go(t){ tab=t; const nt = EN_MAS.includes(t)?'mas':t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt)); pintaTitulo(t); window.scrollTo(0,0); VISTAS[t](); }
+const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes};
+const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes'];
+function go(t){ paraRadar(); tab=t; const nt = EN_MAS.includes(t)?'mas':t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt)); pintaTitulo(t); window.scrollTo(0,0); VISTAS[t](); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 window.appBack = ()=>{
   const m=document.getElementById('modal'); if (m.classList.contains('open')){ closeModal(); return true; }
