@@ -154,6 +154,7 @@ a.b911{display:flex;align-items:center;gap:14px;background:linear-gradient(135de
 a.b911 span{font-size:34px}a.b911 b{font-size:24px;display:block}a.b911 div div{opacity:.9;font-size:14px}
 a.tl{text-decoration:none;color:var(--tx)}
 .tnum{flex:none;color:#fff;font-weight:700;font-size:14px;padding:8px 10px;border-radius:12px;white-space:nowrap}
+.mqhero{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#0e7490,#1e3a8a);color:#fff;border-radius:20px;padding:18px;margin-bottom:12px}.mqhero b{font-size:22px;display:block}.mqhero div div{opacity:.9;font-size:14px}
 </style>
 </head>
 <body>
@@ -1073,8 +1074,34 @@ function emergencias(){
   ${grupos.map(g=>`<div class="h2" style="font-size:16px;margin:16px 4px 8px">${g.i} ${g.g}</div><div class="card list">${g.l.map(x=>`<a class="it tl" href="${tel(x[1])}"><div class="nm"><b style="white-space:normal">${esc(x[0])}</b>${x[2]?`<div class="mut">${esc(x[2])}</div>`:''}</div><span class="tnum" style="background:${g.c}">📞 ${esc(x[1])}</span></a>`).join('')}</div>`).join('') || '<div class="card mut">No encontré ese teléfono</div>'}
   <div class="foot">Toca un número para llamar. En una emergencia, llama primero al 911.<br>Si un número cambió, avísanos para corregirlo.</div>`;
 }
+// ---------- MARQUITOS WEATHER (marquitosweather.com, dentro de la app) ----------
+const MQ = 'https://marquitosweather.com';
+function abreWeb(u){ if (window.Android && Android.openWeb) Android.openWeb(u); else window.open(u,'_blank'); }
+async function marquitos(){
+  $main.innerHTML = `<div class="mqhero"><div style="font-size:44px">🌩️</div><div style="flex:1"><b>Marquitos Weather</b><div>El tiempo, el mar, los apagones y los huracanes de Puerto Rico y el Caribe.</div></div></div>
+  <button class="btn" style="margin:0 0 12px" onclick="abreWeb(MQ)">Abrir Marquitos Weather</button>
+  <div class="h2" style="margin:14px 2px 8px">Lo último de Marquitos</div><div id="mqp"><div class="loading">Cargando…</div></div>
+  <div class="foot">Marquitos Weather (marquitosweather.com) se abre dentro de Mi Isla. Usa la flecha de atrás del teléfono para volver.</div>`;
+  let posts = [];
+  try {
+    posts = await cached('mq', 20*60e3, async ()=>{
+      try {
+        const j = await getJSON(MQ+'/wp-json/wp/v2/posts?per_page=12&_fields=title,link,date,excerpt');
+        return j.map(x=>({t:x.title.rendered, l:x.link, d:Date.parse(x.date), ex:(x.excerpt&&x.excerpt.rendered)||''}));
+      } catch(e){
+        const f = leeRSS(await get(MQ+'/feed/'), {k:'mq',n:'Marquitos',c:'#0e7490'});
+        return f.map(x=>({t:x.t, l:x.l, d:x.d, ex:x.desc}));
+      }
+    });
+  } catch(e){}
+  if (tab!=='marquitos') return;
+  const txt = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g,' ').trim(); };
+  document.getElementById('mqp').innerHTML = posts.length ? `<div class="card list">${posts.map(x=>`<div class="it" onclick="abreWeb('${esc(x.l).replace(/'/g,"\\'")}')"><div style="font-size:24px">${/apag|luma|genera/i.test(x.t)?'💡':/hurac|tormenta|tropical/i.test(x.t)?'🌀':'🌤️'}</div><div class="nm"><b style="white-space:normal">${esc(txt(x.t))}</b><div class="mut">${x.d?cuandoEs(x.d):''}</div></div><span class="chev2">›</span></div>`).join('')}</div>`
+    : `<div class="card mut">No se pudieron cargar las publicaciones. Toca "Abrir Marquitos Weather" para ver el sitio.</div>`;
+}
 // ---------- MÁS ----------
 const SECCIONES = [
+ {k:'marquitos', i:'🌩️', n:'Marquitos Weather', d:'Pronósticos, mar, apagones y huracanes de marquitosweather.com.', c:'#0e7490'},
  {k:'emergencias', i:'🚨', n:'Emergencias', d:'Todos los teléfonos de emergencia de Puerto Rico.', c:'#991b1b'},
  {k:'radar', i:'📡', n:'Radar', d:'La lluvia en vivo sobre Puerto Rico.', c:'#065f46'},
  {k:'huracanes', i:'🌀', n:'Huracanes', d:'Ciclones activos y áreas vigiladas en el Atlántico.', c:'#581c87'},
@@ -1283,8 +1310,8 @@ function pintaTitulo(t){
   document.getElementById('hlogo').style.display = x?'none':'';
   document.getElementById('htit').innerHTML = x ? `${x.i} ${x.n}` : 'Mi <b>Isla</b>';
 }
-const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes, emergencias};
-const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes','emergencias'];
+const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes, emergencias, marquitos};
+const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes','emergencias','marquitos'];
 function go(t){ paraRadar(); tab=t; const nt = EN_MAS.includes(t)?'mas':t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt)); pintaTitulo(t); window.scrollTo(0,0); VISTAS[t](); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 window.appBack = ()=>{

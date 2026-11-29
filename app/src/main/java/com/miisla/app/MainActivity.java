@@ -96,6 +96,11 @@ public class MainActivity extends Activity {
         public String versionName() { return BuildConfig.VERSION_NAME; }
 
         @JavascriptInterface
+        public void openWeb(String url) {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, WebActivity.class).putExtra("url", url)));
+        }
+
+        @JavascriptInterface
         public int versionCode() { return BuildConfig.VERSION_CODE; }
 
         @JavascriptInterface
