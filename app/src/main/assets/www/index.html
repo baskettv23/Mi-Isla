@@ -150,6 +150,10 @@ body.anim .animdemo .wx:nth-child(3n){animation-delay:-1s}body.anim .animdemo .w
 a.flink{display:flex;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--line);color:var(--tx);text-decoration:none}a.flink b{font-size:18px}a.flink>span{font-size:22px;color:var(--mut)}
 .srcb{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#0e7490;color:#fff;margin-left:6px;vertical-align:middle}
 a.lnk{color:#a5b4fc;font-size:17px;font-weight:600;text-decoration:none}
+a.b911{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;text-decoration:none;border-radius:20px;padding:16px 18px;margin-bottom:12px;box-shadow:0 6px 18px #dc262655}
+a.b911 span{font-size:34px}a.b911 b{font-size:24px;display:block}a.b911 div div{opacity:.9;font-size:14px}
+a.tl{text-decoration:none;color:var(--tx)}
+.tnum{flex:none;color:#fff;font-weight:700;font-size:14px;padding:8px 10px;border-radius:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -293,7 +297,7 @@ async function tiempo(){
     return `<div class="day"><div>${i===0?'Hoy':dias[new Date(t+'T12:00').getDay()]}<div class="mut">💧${d.precipitation_probability_max[i]??0}%</div></div><div style="font-size:22px"><span class="wx">${wmo(d.weather_code[i])[0]}</span></div>
     <div class="row" style="gap:0"><span class="mut" style="width:34px;text-align:right">${Math.round(d.temperature_2m_min[i])}°</span><div style="flex:1;position:relative;height:6px;background:var(--card2);border-radius:9px;margin:0 8px"><div class="bar" style="position:absolute;left:${a}%;width:${Math.max(4,b-a)}%;margin:0;top:0"></div></div></div><b style="text-align:right">${Math.round(d.temperature_2m_max[i])}°</b></div>`;}).join('')}</div>
   <div class="foot">Pronóstico: Open-Meteo · Alertas: Servicio Nacional de Meteorología</div>`;
-  $main.innerHTML = `<div class="row" style="gap:10px;margin-bottom:12px"><button class="chip" style="flex:1;justify-content:center" onclick="go('radar')">📡 Radar</button><button class="chip" style="flex:1;justify-content:center" onclick="go('huracanes')">🌀 Huracanes</button></div>` + html;
+  $main.innerHTML = `<div class="row" style="gap:10px;margin-bottom:12px"><button class="chip" style="flex:1;justify-content:center" onclick="go('radar')">📡 Radar</button><button class="chip" style="flex:1;justify-content:center" onclick="go('huracanes')">🌀 Huracanes</button><button class="chip" style="flex:1;justify-content:center" onclick="go('emergencias')">🚨 911</button></div>` + html;
 }
 function verAlerta(i){
   const pr = window._alertas[i].properties;
@@ -1030,8 +1034,48 @@ function limpiaTWO(t){
   return (i>0 ? t.slice(i) : t).replace(/\$\$[\s\S]*/,'').replace(/\n{3,}/g,'\n\n').trim();
 }
 
+// ---------- EMERGENCIAS (teléfonos de Puerto Rico) ----------
+const TELS = [
+ {g:'Emergencias', c:'#dc2626', i:'🚨', l:[
+  ['Emergencias (Policía, Bomberos, Ambulancia)','911','Línea única de emergencias, 24/7'],
+  ['Negociado de la Policía','787-343-2020','Cuartel General'],
+  ['Negociado del Cuerpo de Bomberos','787-343-2330',''],
+  ['Negociado del Cuerpo de Emergencias Médicas','787-754-2550','Ambulancias estatales'],
+  ['Manejo de Emergencias (NMEAD)','787-724-0124','Refugios, desastres y huracanes'],
+  ['Cruz Roja Americana – Puerto Rico','787-758-8150',''],
+  ['FEMA','1-800-621-3362','Ayuda federal en desastres']]},
+ {g:'Salud y crisis', c:'#7c3aed', i:'💜', l:[
+  ['Línea PAS (salud mental y suicidio)','988','ASSMCA · 24/7, gratis y confidencial'],
+  ['Línea PAS de ASSMCA','1-800-981-0023','24/7'],
+  ['Línea PAS para personas sordas (TDD)','1-888-672-7622',''],
+  ['Centro de Control de Envenenamiento','1-800-222-1222','24/7']]},
+ {g:'Violencia y protección', c:'#db2777', i:'🛡️', l:[
+  ['Procuradora de las Mujeres (violencia doméstica)','787-722-2977','Confidencial · 24/7'],
+  ['Centro de Ayuda a Víctimas de Violación (CAVV)','787-765-2285','24/7'],
+  ['Policía: Delitos Sexuales','787-343-0000','Línea de orientación'],
+  ['Maltrato de menores (Área Metro)','787-749-1333','Departamento de la Familia · 24/7'],
+  ['Maltrato de menores (resto de la Isla)','1-800-981-8333','Departamento de la Familia · 24/7'],
+  ['Orientación y Apoyo Familiar','787-977-8022','Departamento de la Familia'],
+  ['Orientación y Apoyo Familiar (Isla)','1-888-359-7777','']]},
+ {g:'Luz y agua', c:'#ca8a04', i:'💡', l:[
+  ['LUMA – averías de luz','1-844-888-5862','Marca la opción 1 para emergencias'],
+  ['AAA – averías de agua','787-620-2482','Autoridad de Acueductos y Alcantarillados']]},
+ {g:'Animales', c:'#16a34a', i:'🐾', l:[
+  ['The Humane Society of Puerto Rico','787-720-6038','']]}
+];
+let telQ = '';
+function emergencias(){
+  const sin = x => x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(), q = sin(telQ);
+  const tel = n => 'tel:'+n.replace(/[^0-9]/g,'');
+  const grupos = TELS.map(g=>({...g, l:g.l.filter(x=>!q || sin(x.join(' ')).includes(q))})).filter(g=>g.l.length);
+  $main.innerHTML = `<a class="b911" href="tel:911"><span>📞</span><div><b>Llamar al 911</b><div>Policía · Bomberos · Ambulancia</div></div></a>
+  <input class="search" placeholder="🔍 Buscar agencia o servicio" value="${esc(telQ)}" oninput="telQ=this.value;clearTimeout(window._tq);window._tq=setTimeout(()=>{emergencias();const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)">
+  ${grupos.map(g=>`<div class="h2" style="font-size:16px;margin:16px 4px 8px">${g.i} ${g.g}</div><div class="card list">${g.l.map(x=>`<a class="it tl" href="${tel(x[1])}"><div class="nm"><b style="white-space:normal">${esc(x[0])}</b>${x[2]?`<div class="mut">${esc(x[2])}</div>`:''}</div><span class="tnum" style="background:${g.c}">📞 ${esc(x[1])}</span></a>`).join('')}</div>`).join('') || '<div class="card mut">No encontré ese teléfono</div>'}
+  <div class="foot">Toca un número para llamar. En una emergencia, llama primero al 911.<br>Si un número cambió, avísanos para corregirlo.</div>`;
+}
 // ---------- MÁS ----------
 const SECCIONES = [
+ {k:'emergencias', i:'🚨', n:'Emergencias', d:'Todos los teléfonos de emergencia de Puerto Rico.', c:'#991b1b'},
  {k:'radar', i:'📡', n:'Radar', d:'La lluvia en vivo sobre Puerto Rico.', c:'#065f46'},
  {k:'huracanes', i:'🌀', n:'Huracanes', d:'Ciclones activos y áreas vigiladas en el Atlántico.', c:'#581c87'},
  {k:'embalses', i:'💧', n:'Embalses', d:'Niveles de los embalses y su fase de la AAA.', c:'#1e3a8a'},
@@ -1075,7 +1119,7 @@ try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', apl
 
 // ---------- Traducción al inglés (se aplica sobre lo que se pinta) ----------
 const EN = {
- 'Tiempo':'Weather','Noticias':'News','Lotería':'Lottery','Gasolina':'Gas','Más':'More','Embalses':'Reservoirs','Ríos':'Rivers','Playas':'Beaches','Sismos':'Earthquakes','Radar':'Radar','Huracanes':'Hurricanes',
+ 'Tiempo':'Weather','Noticias':'News','Lotería':'Lottery','Gasolina':'Gas','Más':'More','Embalses':'Reservoirs','Ríos':'Rivers','Playas':'Beaches','Sismos':'Earthquakes','Radar':'Radar','Huracanes':'Hurricanes','Emergencias':'Emergencies','Llamar al 911':'Call 911',
  'Configuración':'Settings','Mi pueblo':'My town','Unidades':'Units','Idioma':'Language','Apariencia':'Appearance','Mapas':'Maps','Animación del tiempo':'Weather animation','Acerca de':'About','Actualizar la app':'Update the app',
  'Buscar actualización':'Check for update','Como el teléfono':'Same as phone','Claro':'Light','Oscuro':'Dark','Animado':'Animated','Estático':'Static','GENERAL':'GENERAL','EL TIEMPO':'WEATHER','APLICACIÓN':'APP','TEMA':'THEME','ESTILO DEL MAPA':'MAP STYLE','ESTILO':'STYLE',
  'Próximas horas':'Next hours','7 días':'7 days','Hoy':'Today','Ahora':'Now','Cargando…':'Loading…','Reintentar':'Retry','Todos':'All','Todas':'All','Destacadas':'Featured','Lo último':'Latest',
@@ -1239,8 +1283,8 @@ function pintaTitulo(t){
   document.getElementById('hlogo').style.display = x?'none':'';
   document.getElementById('htit').innerHTML = x ? `${x.i} ${x.n}` : 'Mi <b>Isla</b>';
 }
-const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes};
-const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes'];
+const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes, emergencias};
+const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes','emergencias'];
 function go(t){ paraRadar(); tab=t; const nt = EN_MAS.includes(t)?'mas':t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt)); pintaTitulo(t); window.scrollTo(0,0); VISTAS[t](); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 window.appBack = ()=>{
