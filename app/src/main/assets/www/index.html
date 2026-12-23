@@ -864,8 +864,10 @@ async function playas(){
   await Promise.all([
     ...est.filter(s=>!mareas[s]).map(s=>getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=lst_ldt&format=json&application=MiIsla&station=${s}&begin_date=${ymd}&range=36`).then(j=>{ mareas[s]=j.predictions||[]; }).catch(()=>{ mareas[s]=[]; })),
     ...bys.filter(b=>!boyas[b]).map(b=>get(`https://www.ndbc.noaa.gov/data/realtime2/${b}.txt`).then(t=>{
-      const L = t.split('\n'), h = L[0].replace('#','').trim().split(/\s+/), v = L[2] ? L[2].trim().split(/\s+/) : [];
-      const g = k => { const i = h.indexOf(k); const x = i>=0 ? parseFloat(v[i]) : NaN; return isNaN(x) ? null : x; };
+      // La lectura más reciente a veces viene sin olas o sin temperatura ("MM"): se busca el último dato válido de las últimas horas
+      const L = t.split('\n'), h = L[0].replace('#','').trim().split(/\s+/), filas = L.slice(2,40).map(x=>x.trim().split(/\s+/)).filter(r=>r.length>5);
+      const g = k => { const i = h.indexOf(k); if (i<0) return null; for (const r of filas){ const x = parseFloat(r[i]); if (!isNaN(x)) return x; } return null; };
+      const v = filas[0] || [];
       boyas[b] = {ola:g('WVHT'), per:g('DPD'), agua:g('WTMP'), t: Date.UTC(+v[0],+v[1]-1,+v[2],+v[3],+v[4])};
     }).catch(()=>{ boyas[b]={}; }))
   ]);
@@ -1274,6 +1276,7 @@ const REPO = 'baskettv23/Mi-Isla';
 let UPD = null;
 async function buscarUpd(){
   const info = document.getElementById('upInfo'), btn = document.getElementById('upBtn');
+  if (!info || !btn) return;
   if (UPD) return instalarUpd();
   info.textContent = 'Buscando…'; btn.disabled = true;
   try {
