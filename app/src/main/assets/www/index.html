@@ -155,6 +155,20 @@ a.b911 span{font-size:34px}a.b911 b{font-size:24px;display:block}a.b911 div div{
 a.tl{text-decoration:none;color:var(--tx)}
 .tnum{flex:none;color:#fff;font-weight:700;font-size:14px;padding:8px 10px;border-radius:12px;white-space:nowrap}
 .mqhero{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#0e7490,#1e3a8a);color:#fff;border-radius:20px;padding:18px;margin-bottom:12px}.mqhero b{font-size:22px;display:block}.mqhero div div{opacity:.9;font-size:14px}
+.hoyh{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}.hoyh b{font-size:24px}
+.card.hero2{background:linear-gradient(135deg,#1d4ed8,#0e7490);color:#fff;border:0}.card.hero2 .mut{color:#dbeafe!important}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;min-width:0}
+.tt{font-size:13px;color:var(--mut);font-weight:700}.tv2{font-size:28px;font-weight:800;margin:4px 0 2px}.tv2 small{font-size:13px;font-weight:600;margin-left:3px}.tile .mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb{background:#ec4899;color:#fff;border-radius:8px;padding:1px 6px;font-size:13px;vertical-align:middle}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quick button{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:16px;padding:12px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:4px}.quick span{font-size:26px}
+.star{background:none;border:0;font-size:26px;color:var(--mut);padding:0 6px;flex:none}.star.on{color:#facc15}
+.sw{width:46px;height:28px;border-radius:99px;background:var(--card2);position:relative;flex:none;border:1px solid var(--line)}.sw:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#94a3b8;transition:.2s}.sw.on{background:#4f46e5}.sw.on:after{left:21px;background:#fff}
+.offb{position:fixed;left:12px;right:12px;bottom:84px;z-index:40;background:#334155;color:#fff;padding:10px 14px;border-radius:14px;font-size:14px;display:none;box-shadow:0 6px 20px #0006}
+.fcal{width:50px;text-align:center;background:var(--card2);border-radius:12px;padding:4px 0;flex:none}.fcal small{display:block;font-size:11px;color:var(--red);font-weight:800;text-transform:uppercase}.fcal b{font-size:20px}
+.rlogo{width:46px;height:46px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;flex:none}.rlogo img{width:100%;height:100%;object-fit:cover}
+.disenos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dis{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px}.dis.on{border-color:#a5b4fc}.dis b{display:block;font-size:17px;margin:8px 0 4px}
+.dprev{background:var(--card2);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;height:110px}.dprev i{display:block;background:var(--line);border-radius:6px}.dprev i.h{height:12px}
 </style>
 </head>
 <body>
@@ -166,10 +180,10 @@ a.tl{text-decoration:none;color:var(--tx)}
 </header>
 <main id="main"></main>
 <nav id="nav">
+  <button data-t="hoy"><span>📅</span>Hoy</button>
   <button data-t="tiempo"><span>🌤️</span>Tiempo</button>
   <button data-t="noticias"><span>📰</span>Noticias</button>
   <button data-t="loteria"><span>🎱</span>Lotería</button>
-  <button data-t="gasolina"><span>⛽</span>Gasolina</button>
   <button data-t="mas"><span>🧩</span>Más</button>
 </nav>
 <div class="modal" id="modal"></div>
@@ -198,9 +212,24 @@ function get(url){
 }
 const getJSON = u => get(u).then(t=>JSON.parse(t));
 const cache = {};
+// Guarda lo último que bajó: si no hay internet, enseña eso (modo sin conexión)
 async function cached(key, ms, fn){
   const c = cache[key]; if (c && Date.now()-c.t < ms) return c.v;
-  const v = await fn(); cache[key] = {t:Date.now(), v}; return v;
+  try {
+    const v = await fn(); cache[key] = {t:Date.now(), v};
+    try { const j = JSON.stringify(v); if (j.length < 350000) localStorage.setItem('off_'+key, JSON.stringify({t:Date.now(), v})); } catch(e){}
+    return v;
+  } catch(e){
+    if (c) { avisoOffline(c.t); return c.v; }
+    try { const o = JSON.parse(localStorage.getItem('off_'+key)||'null'); if (o){ cache[key] = o; avisoOffline(o.t); return o.v; } } catch(x){}
+    throw e;
+  }
+}
+function avisoOffline(t){
+  let b = document.getElementById('offb');
+  if (!b){ b = document.createElement('div'); b.id='offb'; b.className='offb'; document.body.appendChild(b); }
+  b.textContent = '📴 Sin conexión · enseñando datos de ' + hace(t); b.style.display='block';
+  clearTimeout(window._offt); window._offt = setTimeout(()=>{ b.style.display='none'; }, 6000);
 }
 
 // ---------- Pueblos ----------
@@ -238,8 +267,8 @@ function hace(t){
   const d = Math.round(h/24); return `hace ${d} día${d>1?'s':''}`;
 }
 const hora = t => new Date(t).toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'});
-function loading(){ $main.innerHTML = '<div class="loading">Cargando…</div>'; }
-function fail(e, retry){ $main.innerHTML = `<div class="card err">No se pudo cargar: ${esc(e.message||e)}<br><br><button class="pill" style="background:var(--blue);color:#fff;border:0;padding:8px 14px" onclick="${retry}()">Reintentar</button></div>`; }
+function loading(){ if (tab==='hoy') return; $main.innerHTML = '<div class="loading">Cargando…</div>'; }
+function fail(e, retry){ if (tab==='hoy') return; $main.innerHTML = `<div class="card err">No se pudo cargar: ${esc(e.message||e)}<br><br><button class="pill" style="background:var(--blue);color:#fff;border:0;padding:8px 14px" onclick="${retry}()">Reintentar</button></div>`; }
 function titleCase(s){ return s.toLowerCase().replace(/(^|[\s(\-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Y|En|Al|El)\b/g,w=>w.toLowerCase()); }
 
 // ---------- EL TIEMPO (Open-Meteo + alertas del Servicio Nacional de Meteorología) ----------
@@ -430,7 +459,7 @@ function pintaEmb(){
     det = `<div class="card sel">
       <div class="row"><i class="dot" style="background:${color(s)}"></i><div class="nm" style="flex:1"><b style="font-size:19px">${esc(s.n)} · ${esc(s.m)}</b>
       <div style="font-size:26px;font-weight:800;margin-top:2px">${s.last.v.toFixed(2)} m <span style="font-size:17px;font-weight:600">${flecha(s.delta,'m')}</span></div></div>
-      <span class="pill" style="background:${color(s)};color:#111;font-size:15px">${s.f?s.f.n:'Sin fase'}</span></div>
+      ${estrella('e',s.id)}<span class="pill" style="background:${color(s)};color:#111;font-size:15px">${s.f?s.f.n:'Sin fase'}</span></div>
       <div style="margin-top:10px">${spark(s.vals, color(s), 300, 110, lines)}</div>
       <div class="mut" style="margin-top:6px">Últimos 7 días · lectura ${hace(s.last.t)}</div>
       ${lines.length?`<div class="umb">${FASES.map(f=>u[f.k]!=null?`<span><i style="background:${f.c}"></i>${f.n} desde ${u[f.k].toFixed(2)} m</span>`:'').join('')}</div>`:''}
@@ -514,7 +543,7 @@ function pintaRios(){
     const d = s.d||{}, sig = s.v < (d.action||Infinity) ? (d.action?`Nivel de acción a ${d.action.toFixed(2)} ft`:'') : s.v < (d.minor||Infinity) ? `Inundación menor a ${d.minor} ft` : s.v < (d.moderate||Infinity) ? `Inundación moderada a ${d.moderate} ft` : d.major&&s.v<d.major ? `Inundación mayor a ${d.major} ft` : '';
     det = `<div class="card sel"><div class="row"><i class="dot" style="background:${s.cat.c}"></i><div class="nm" style="flex:1"><b style="font-size:18px;white-space:normal">${esc(s.n)}${s.county?' · '+esc(s.county):''}</b>
       <div style="font-size:20px;margin-top:4px">${linea(s)}</div>${sig?`<div class="mut" style="font-size:14px">${sig}</div>`:''}</div>
-      <span class="pill" style="background:${s.cat.c};color:#111;font-size:14px">${s.cat.n}</span></div>
+      ${estrella('r',s.id)}<span class="pill" style="background:${s.cat.c};color:#111;font-size:14px">${s.cat.n}</span></div>
       ${barraRio(s)}${s.vals?`<div style="margin-top:12px">${spark(s.vals, s.cat.c, 300, 70)}</div><div class="mut">Últimas 12 horas · lectura ${hace(s.t)}</div>`:`<div class="mut" style="margin-top:8px">Lectura ${hace(s.t)}</div>`}</div>`;
   }
   // Agrupa los sensores del mismo río
@@ -911,7 +940,7 @@ function pintaPlayas(){
   let det = '';
   if (s){
     const c = s.zn.c, z = s.zn.z, h = s.zn.hoy, b = boyas[c.boya]||{};
-    det = `<div class="card sel"><div class="row"><i class="dot" style="background:${s.r.c}"></i><div class="nm" style="flex:1"><b style="font-size:20px;white-space:normal">${esc(s.n)}</b><div class="mut">${esc(s.pueblo)} · Costa ${esc(c.n.replace(' y alrededores',''))}</div></div><span class="pill" style="background:${s.r.c};color:#111;font-size:14px">${s.r.n}</span></div>
+    det = `<div class="card sel"><div class="row"><i class="dot" style="background:${s.r.c}"></i><div class="nm" style="flex:1"><b style="font-size:20px;white-space:normal">${esc(s.n)}</b><div class="mut">${esc(s.pueblo)} · Costa ${esc(c.n.replace(' y alrededores',''))}</div></div>${estrella('p',s.id)}<span class="pill" style="background:${s.r.c};color:#111;font-size:14px">${s.r.n}</span></div>
       <div class="pgrid">
         <div><span class="mut">Corrientes</span><b style="color:${s.r.c}">${s.r.n}</b></div>
         <div><span class="mut">Olas</span><b>${h.surf?esc(tradu(h.surf).replace(/alrededor de /i,'~')):'—'}</b></div>
@@ -1114,8 +1143,231 @@ function vuelos(){
   <div class="card list">${AEROS.map(a=>`<div class="it" onclick="abreWeb(FR+'/data/airports/${a[0].toLowerCase()}')"><span class="pill" style="background:#b45309;color:#fff;font-size:15px;min-width:52px;text-align:center">${a[0]}</span><div class="nm"><b style="white-space:normal">${esc(a[1])}</b><div class="mut">${esc(a[2])} · llegadas y salidas</div></div><span class="chev2" onclick="event.stopPropagation();abreWeb(FR+'/${a[3]},${a[4]}/12')">🗺️</span></div>`).join('')}</div>
   <div class="foot">Toca un aeropuerto para ver sus llegadas y salidas, o 🗺️ para ver el mapa encima.<br>Flightradar24 se abre dentro de Mi Isla; usa la flecha de atrás para volver.</div>`;
 }
+// ---------- Favoritos ----------
+function favs(){ return store.get('favs',{p:[],r:[],e:[]}); }
+function esFav(t,id){ return (favs()[t]||[]).includes(id); }
+function toggleFav(t,id,ev){
+  if (ev) ev.stopPropagation();
+  const f = favs(); f[t] = f[t]||[]; const i = f[t].indexOf(id); if (i>=0) f[t].splice(i,1); else f[t].push(id); store.set('favs',f);
+  const b = document.getElementById('fav_'+t+'_'+id); if (b){ b.classList.toggle('on', i<0); b.textContent = i<0 ? '★' : '☆'; }
+}
+const estrella = (t,id) => `<button class="star ${esFav(t,id)?'on':''}" id="fav_${t}_${id}" onclick="toggleFav('${t}','${id}',event)" aria-label="Favorito">${esFav(t,id)?'★':'☆'}</button>`;
+
+// ---------- Para el widget y los avisos (preferencias en Android) ----------
+function syncAndroid(){
+  if (!(window.Android && Android.setPref)) return;
+  const p = PUEBLOS.find(x=>x[0]===pueblo) || PUEBLOS[64];
+  Android.setPref('pueblo', p[0]); Android.setPref('pueblo_lat', String(p[1])); Android.setPref('pueblo_lon', String(p[2])); Android.setPref('unidad', unidad);
+}
+
+// ---------- FERIADOS de Puerto Rico (calendario oficial de la OATRH) ----------
+const FERIADOS = [
+ ['2026-12-25','Día de Navidad'],['2027-01-01','Año Nuevo'],['2027-01-05','Víspera de Reyes (día libre por orden ejecutiva)'],['2027-01-06','Día de Reyes'],
+ ['2027-01-18','Natalicio de Martin Luther King Jr.'],['2027-02-15','Día de los Presidentes y Próceres Puertorriqueños'],['2027-03-02','Día de la Ciudadanía Americana'],
+ ['2027-03-22','Día de la Abolición de la Esclavitud'],['2027-03-26','Viernes Santo'],['2027-05-31','Día de la Recordación (Memorial Day)'],
+ ['2027-06-19','Juneteenth'],['2027-07-04','Independencia de los Estados Unidos'],['2027-07-25','Día de la Constitución de Puerto Rico'],
+ ['2027-07-27','Natalicio de José Celso Barbosa'],['2027-09-06','Día del Trabajo'],['2027-10-11','Día de la Raza (Descubrimiento de América)'],
+ ['2027-11-11','Día del Veterano'],['2027-11-19','Día de la Puertorriqueñidad'],['2027-11-25','Día de Acción de Gracias'],['2027-12-25','Día de Navidad']
+];
+function fechaF(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); }
+function proxFeriado(){ const hoy = new Date(); hoy.setHours(0,0,0,0); return FERIADOS.map(f=>({d:fechaF(f[0]), n:f[1]})).find(f=>f.d>=hoy); }
+function faltanDias(d){ const h = new Date(); h.setHours(0,0,0,0); return Math.round((d-h)/86400e3); }
+function feriados(){
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const p = proxFeriado(), n = p ? faltanDias(p.d) : null;
+  const largo = d => { const w = d.getDay(); return w===1||w===5; };
+  $main.innerHTML = (p ? `<div class="mqhero" style="background:linear-gradient(135deg,#be123c,#7c3aed)"><div style="font-size:44px">🎉</div><div style="flex:1"><div>Próximo feriado</div><b>${esc(p.n)}</b><div>${p.d.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})} · ${n===0?'¡Es hoy!':n===1?'Mañana':'Faltan '+n+' días'}</div></div></div>` : '')
+  + `<div class="card list">${FERIADOS.map(f=>{ const d = fechaF(f[0]), pas = d<hoy, w = d.getDay();
+     return `<div class="it" style="${pas?'opacity:.45':''}"><div class="fcal"><small>${d.toLocaleDateString(LOC(),{month:'short'}).replace('.','')}</small><b>${d.getDate()}</b></div><div class="nm"><b style="white-space:normal">${esc(f[1])}</b><div class="mut">${d.toLocaleDateString(LOC(),{weekday:'long',year:'numeric'})}${largo(d)&&!pas?' · 🏖️ fin de semana largo':''}${(w===0||w===6)&&!pas?' · cae en fin de semana':''}</div></div></div>`; }).join('')}</div>
+  <div class="foot">Días feriados de los empleados públicos de la Rama Ejecutiva, según la OATRH. La gobernadora puede mover algunos al lunes o viernes más cercano por proclama.</div>`;
+}
+
+// ---------- LUZ (clientes sin servicio, LUMA) ----------
+const LUMA_API = 'https://api.miluma.lumapr.com/miluma-outage-api/outage/regionsWithoutService';
+const LUMA_WEB = 'https://miluma.lumapr.com/outages/status';
+async function cargaLuma(){
+  return cached('luma', 5*60e3, async ()=>{
+    const j = await getJSON(LUMA_API);
+    // Busca la lista de regiones sin depender del nombre exacto de cada campo
+    const arr = Array.isArray(j) ? j : (j.regions || j.data || Object.values(j).find(Array.isArray) || []);
+    const num = (o, re) => { const k = Object.keys(o).find(k=>re.test(k)); return k!=null ? +o[k] : null; };
+    const regiones = arr.map(o=>({n: o.name||o.regionName||o.region||'', total: num(o,/^totalClients$|^total$/i) ?? num(o,/total.*client|client.*total/i),
+      sin: num(o,/without/i) ?? num(o,/sin|outage|affected/i)})).filter(r=>r.n && r.sin!=null);
+    if (!regiones.length) throw new Error('Formato de LUMA desconocido');
+    const t = j.timestamp || j.lastUpdated || j.date || null;
+    return {regiones, t: t ? Date.parse(t) : Date.now()};
+  });
+}
+async function luz(){
+  loading();
+  let d = null, err = null;
+  try { d = await cargaLuma(); } catch(e){ err = e; }
+  if (tab!=='luz') return;
+  if (!d){
+    $main.innerHTML = `<div class="card"><b>No se pudieron leer los datos de LUMA ahora.</b><div class="mut" style="margin-top:6px">${esc(err&&err.message||'')}</div></div><button class="btn" onclick="abreWeb(LUMA_WEB)">Ver el estatus en la página de LUMA</button>`;
+    return;
+  }
+  const sin = d.regiones.reduce((a,r)=>a+r.sin,0), tot = d.regiones.reduce((a,r)=>a+(r.total||0),0);
+  const pct = tot ? sin/tot*100 : null, max = Math.max(...d.regiones.map(r=>r.sin),1);
+  $main.innerHTML = `<div class="mqhero" style="background:linear-gradient(135deg,${sin>50000?'#b91c1c':sin>5000?'#b45309':'#15803d'},#1e293b)"><div style="font-size:44px">💡</div><div style="flex:1"><div>Clientes sin luz ahora</div><b style="font-size:32px">${sin.toLocaleString('en-US')}</b><div>${pct!=null?(100-pct).toFixed(2)+'% con servicio · ':''}${hace(d.t)}</div></div></div>
+  <div class="card list">${d.regiones.sort((a,b)=>b.sin-a.sin).map(r=>`<div class="it" style="display:block"><div class="row"><b style="flex:1">${esc(r.n)}</b><b>${r.sin.toLocaleString('en-US')}</b></div>
+    <div class="gb" style="margin-top:6px"><div style="width:${Math.max(2,r.sin/max*100)}%;background:${r.sin>20000?'#ef4444':r.sin>2000?'#f59e0b':'#22c55e'}"></div></div>
+    ${r.total?`<div class="mut" style="margin-top:4px">${(r.sin/r.total*100).toFixed(2)}% de ${r.total.toLocaleString('en-US')} clientes</div>`:''}</div>`).join('')}</div>
+  <button class="btn" onclick="abreWeb(LUMA_WEB)">Ver el detalle en la página de LUMA</button>
+  <a class="btn" style="display:block;text-align:center;text-decoration:none;background:var(--card2);color:var(--tx)" href="tel:18448885862">📞 Reportar avería: 1-844-888-5862</a>
+  <div class="foot">Datos del portal de estatus de LUMA Energy, por región.</div>`;
+}
+
+// ---------- RADIO en vivo (directorio Radio Browser) ----------
+const RB = ['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info','https://all.api.radio-browser.info'];
+let radioQ = '', radioPoll = null;
+async function cargaRadios(){
+  return cached('radios', 6*3600e3, async ()=>{
+    let last;
+    for (const h of RB){
+      try {
+        const j = await getJSON(h+'/json/stations/search?countrycode=PR&hidebroken=true&order=clickcount&reverse=true&limit=120');
+        const seen = new Set();
+        return j.filter(s=>s.url_resolved && !seen.has(s.name.trim().toLowerCase()) && seen.add(s.name.trim().toLowerCase()))
+          .map(s=>({n:s.name.trim(), u:s.url_resolved, img:s.favicon||'', tags:(s.tags||'').split(',').filter(Boolean).slice(0,3).join(' · '), br:s.bitrate, codec:s.codec}));
+      } catch(e){ last = e; }
+    }
+    throw last || new Error('Sin emisoras');
+  });
+}
+function estadoRadio(){
+  if (!(window.Android && Android.radioEstado)) return {e:'parado'};
+  const [e,n,u] = Android.radioEstado().split('|'); return {e,n,u};
+}
+async function radioVista(){
+  loading();
+  let lista;
+  try { lista = await cargaRadios(); } catch(e){ return fail(e,'radioVista'); }
+  if (tab!=='radio') return;
+  window._radios = lista;
+  $main.innerHTML = `<div id="rnow"></div><input class="search" placeholder="🔍 Buscar emisora" value="${esc(radioQ)}" oninput="radioQ=this.value;pintaRadios()"><div id="rlist"></div>
+  <div class="foot">Emisoras de Puerto Rico del directorio abierto Radio Browser. Se siguen oyendo con la pantalla apagada; párala desde aquí o desde la notificación.</div>`;
+  pintaRadios(); pintaAhora();
+  clearInterval(radioPoll); radioPoll = setInterval(()=>{ if (tab!=='radio'){ clearInterval(radioPoll); return; } pintaAhora(); }, 1500);
+}
+function pintaRadios(){
+  const q = radioQ.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const l = (window._radios||[]).filter(r=>!q || (r.n+' '+r.tags).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));
+  const el = document.getElementById('rlist'); if (!el) return;
+  el.innerHTML = `<div class="card list">${l.map((r,i)=>`<div class="it" onclick="tocaRadio(${(window._radios||[]).indexOf(r)})"><div class="rlogo">${r.img?`<img src="${esc(r.img)}" onerror="this.replaceWith('📻')">`:'📻'}</div><div class="nm"><b>${esc(r.n)}</b><div class="mut">${esc(r.tags||'Radio')}${r.br?` · ${r.br} kbps`:''}</div></div><span class="chev2">▶</span></div>`).join('') || '<div class="mut">No encontré esa emisora</div>'}</div>`;
+}
+function pintaAhora(){
+  const s = estadoRadio(), el = document.getElementById('rnow'); if (!el) return;
+  if (s.e==='parado' || !s.n){ el.innerHTML = ''; return; }
+  const txt = {cargando:'Conectando…', tocando:'En vivo', error:'No se pudo conectar con esta emisora'}[s.e] || s.e;
+  el.innerHTML = `<div class="card sel row"><div style="font-size:34px">${s.e==='tocando'?'🔊':s.e==='error'?'⚠️':'⏳'}</div><div class="nm" style="flex:1"><b style="font-size:18px">${esc(s.n)}</b><div class="mut">${txt}</div></div><button class="play" style="background:var(--red)" onclick="Android.radioStop();setTimeout(pintaAhora,300)">■</button></div>`;
+}
+function tocaRadio(i){
+  const r = (window._radios||[])[i]; if (!r) return;
+  if (window.Android && Android.radioPlay){ if (Android.notifPermitido && !Android.notifPermitido()) Android.pedirNotif(); Android.radioPlay(r.u, r.n); setTimeout(pintaAhora,300); }
+  else { const a = window._audio || (window._audio = new Audio()); a.src = r.u; a.play(); }
+}
+
+// ---------- HOY (resumen) ----------
+let hoyDiseno = store.get('hoyDiseno','compacto');
+function saludo(){ const h = new Date().getHours(); return h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'; }
+async function hoy(){
+  const p = PUEBLOS.find(x=>x[0]===pueblo) || PUEBLOS[64], F = unidad==='F';
+  const f = favs();
+  $main.innerHTML = `<div class="hoyh"><div><b>${saludo()}</b><div class="mut">${new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})}</div></div><button class="chip" onclick="setHoyDis('${hoyDiseno==='compacto'?'detallado':'compacto'}')">${hoyDiseno==='compacto'?'☰ Detallado':'▦ Compacto'}</button></div><div id="hoyx"><div class="loading">Cargando tu día…</div></div>`;
+  const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${p[1]}&longitude=${p[2]}&current=temperature_2m,apparent_temperature,weather_code,precipitation&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&temperature_unit=${F?'fahrenheit':'celsius'}&timezone=America%2FPuerto_Rico&forecast_days=2`;
+  const startQ = new Date(Date.now()-2*86400e3).toISOString().slice(0,19);
+  const tareas = {
+    w: cached('hoyw'+pueblo+unidad, 10*60e3, ()=>getJSON(wUrl)),
+    al: cached('alerts', 10*60e3, ()=>getJSON('https://api.weather.gov/alerts/active?area=PR').then(j=>j.features||[])),
+    sis: cached('hoysis', 5*60e3, ()=>getJSON(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&catalog=pr&starttime=${startQ}&minlatitude=17.2&maxlatitude=19.9&minlongitude=-68.6&maxlongitude=-64.4&orderby=time&limit=60`).then(j=>j.features)),
+    gas: gasolina().then(()=>gasData),
+    lot: loteria().then(()=>lotData),
+    luz: cargaLuma(),
+    hur: cached('nhc', 10*60e3, ()=>getJSON('https://www.nhc.noaa.gov/CurrentStorms.json')),
+    pla: f.p.length ? playas().then(()=>playaData) : Promise.resolve(null),
+    rio: f.r.length ? cached('nwps', 10*60e3, ()=>getJSON('https://api.water.noaa.gov/nwps/v1/gauges?bbox.xmin=-67.95&bbox.ymin=17.85&bbox.xmax=-65.2&bbox.ymax=18.55&srid=EPSG_4326').then(j=>j.gauges||j)) : Promise.resolve(null),
+    emb: f.e.length ? embalses().then(()=>embData) : Promise.resolve(null),
+    not: hoyDiseno==='detallado' ? noticias().then(()=>notData) : Promise.resolve(null)
+  };
+  const k = Object.keys(tareas), r = await Promise.allSettled(Object.values(tareas));
+  if (tab!=='hoy') return;
+  const D = {}; k.forEach((x,i)=>D[x] = r[i].status==='fulfilled' ? r[i].value : null);
+  pintaHoy(D, p);
+}
+function pintaHoy(D, p){
+  const det = hoyDiseno==='detallado', u = '°';
+  const tile = (ic, t, v, sub, go_, col) => `<div class="tile" onclick="go('${go_}')" style="${col?`border-top:4px solid ${col}`:''}"><div class="tt">${ic} ${t}</div><div class="tv2">${v}</div>${sub?`<div class="mut">${sub}</div>`:''}</div>`;
+  let h = '';
+  // Tiempo
+  if (D.w){
+    const c = D.w.current, d = D.w.daily;
+    h += `<div class="card hero2" onclick="go('tiempo')"><div class="row" style="justify-content:space-between"><div><div class="mut">📍 ${esc(p[0])}</div><div style="font-size:54px;font-weight:300;line-height:1.05">${Math.round(c.temperature_2m)}${u}</div><div>${wmo(c.weather_code)[1]} · se siente ${Math.round(c.apparent_temperature)}${u}</div><div class="mut">Máx ${Math.round(d.temperature_2m_max[0])}${u} · Mín ${Math.round(d.temperature_2m_min[0])}${u} · 💧${d.precipitation_probability_max[0]??0}% · UV ${Math.round(d.uv_index_max[0])}</div></div><div style="font-size:64px"><span class="wx">${wmo(c.weather_code)[0]}</span></div></div>
+      ${det?`<div class="mut" style="margin-top:8px">Mañana: ${wmo(d.weather_code[1])[0]} ${wmo(d.weather_code[1])[1]}, máx ${Math.round(d.temperature_2m_max[1])}${u}, lluvia ${d.precipitation_probability_max[1]??0}%</div>`:''}</div>`;
+    try { if (window.Android && Android.setPref){ Android.setPref('w_temp', Math.round(c.temperature_2m)+'°'); Android.setPref('w_icon', wmo(c.weather_code)[0]); Android.setPref('w_desc', wmo(c.weather_code)[1]); Android.setPref('w_hilo', `Máx ${Math.round(d.temperature_2m_max[0])}° · Mín ${Math.round(d.temperature_2m_min[0])}°`); } } catch(e){}
+  }
+  // Alertas y huracanes
+  const al = (D.al||[]), st = (D.hur&&D.hur.activeStorms||[]).filter(s=>/^al/i.test(s.id||''));
+  if (al.length) h += `<div class="card alert" onclick="go('tiempo')"><b>⚠️ ${al.length} alerta${al.length>1?'s':''} para Puerto Rico</b><div class="mut">${al.slice(0,det?4:2).map(a=>esc(ALERTAS[a.properties.event]||a.properties.event)).join(' · ')}</div></div>`;
+  if (st.length) h += `<div class="card alert" style="border-left-color:#a855f7" onclick="go('huracanes')"><b>🌀 ${st.map(s=>esc((CLASES[s.classification]||'')+' '+s.name)).join(', ')}</b><div class="mut">Toca para ver el mapa del Centro Nacional de Huracanes</div></div>`;
+  // Tiles
+  const t = [];
+  const lot = D.lot, l3d = lot&&lot['Pega 3 Día'], l3n = lot&&lot['Pega 3 Noche'];
+  t.push(tile('🎱','Pega 3', l3d?`${l3d.nums.join('')}${l3d.wild!=null?` <small class="wb">W${esc(l3d.wild)}</small>`:''}`:'—', l3n?`Noche: ${l3n.nums.join('')}${l3n.wild!=null?' · W'+esc(l3n.wild):''}`:'Día', 'loteria', '#ec4899'));
+  if (l3d && window.Android && Android.setPref) Android.setPref('w_lot', `P3 Día ${l3d.nums.join('')}${l3d.wild!=null?'·W'+l3d.wild:''}${l3n?`  P3 Noche ${l3n.nums.join('')}${l3n.wild!=null?'·W'+l3n.wild:''}`:''}`);
+  const g = (D.gas||[]).filter(x=>x.Regular!=null).sort((a,b)=>a.Regular-b.Regular)[0];
+  t.push(tile('⛽','Gasolina', g?`${g.Regular.toFixed(1)}<small>¢/L</small>`:'—', g?`${esc(g.marca)} · regular`:'', 'gasolina', '#8b5cf6'));
+  const sis = (D.sis||[]); const fuerte = sis.filter(x=>Date.now()-x.properties.time<86400e3).sort((a,b)=>(b.properties.mag||0)-(a.properties.mag||0))[0] || sis[0];
+  if (fuerte){ const [lo,la] = fuerte.geometry.coordinates; t.push(tile('📈','Temblor', (fuerte.properties.mag||0).toFixed(1), `${esc(dondePR(la,lo))} · ${hace(fuerte.properties.time)}`, 'sismos', magCol(fuerte.properties.mag||0))); }
+  if (D.luz){ const s = D.luz.regiones.reduce((a,r)=>a+r.sin,0); t.push(tile('💡','Sin luz', s.toLocaleString('en-US'), 'clientes de LUMA', 'luz', s>50000?'#ef4444':s>5000?'#f59e0b':'#22c55e')); }
+  const pf = proxFeriado(); if (pf){ const n = faltanDias(pf.d); t.push(tile('🎉','Feriado', n===0?'Hoy':n===1?'Mañana':n+' días', esc(pf.n), 'feriados', '#e11d48')); }
+  t.push(tile('🚨','Emergencias','911','y más teléfonos','emergencias','#dc2626'));
+  h += `<div class="tiles">${t.join('')}</div>`;
+  // Favoritos
+  const f = favs(), favH = [];
+  if (D.pla && f.p.length){ const zonas = {}; D.pla.forEach(z=>{ const c = zonaDe(z); if (c) zonas[c.code.replace(/_/g,' ')] = z.per[0]||{}; });
+    PLAYAS.filter(x=>f.p.includes(x[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''))).forEach(x=>{ const z = zonas[x[2]]||{}, r = RIESGO[(z.rip||'').toLowerCase()]||{n:'—',c:'#64748b'};
+      favH.push(`<div class="it" onclick="go('playas')"><i class="dot" style="background:${r.c}"></i><div class="nm"><b>🏖️ ${esc(x[0])}</b><div class="mut">${esc(x[1])}${z.surf?' · olas '+esc(tradu(z.surf).toLowerCase()):''}</div></div><span class="pill" style="background:${r.c};color:#111">${r.n}</span></div>`); }); }
+  if (D.rio && f.r.length){ D.rio.filter(x=>f.r.includes(x.lid)).forEach(x=>{ const o = x.status&&x.status.observed||{}, c = cat(o.floodCategory);
+      favH.push(`<div class="it" onclick="rioSel='${x.lid}';go('rios')"><i class="dot" style="background:${c.c}"></i><div class="nm"><b>🌊 ${esc(nombreRio(x.name))}</b><div class="mut">${o.primary!=null&&o.primary>-999?o.primary.toFixed(2)+' ft':''}</div></div><span class="pill" style="background:${c.c};color:#111">${c.n}</span></div>`); }); }
+  if (D.emb && f.e.length){ D.emb.filter(s=>f.e.includes(s.id)&&EMB[s.id]).forEach(s=>{ const c = cambio(s.vals,24), n = EMB[s.id][0], fz = fase(n,c.last.v);
+      favH.push(`<div class="it" onclick="embSel='${s.id}';go('embalses')"><i class="dot" style="background:${fz?fz.c:'#64748b'}"></i><div class="nm"><b>💧 ${esc(n)}</b><div class="mut">${c.last.v.toFixed(2)} m ${flecha(c.delta,'m')}</div></div><span class="pill" style="background:${fz?fz.c:'#64748b'};color:#111">${fz?fz.n:'—'}</span></div>`); }); }
+  h += `<div class="h2" style="margin:16px 2px 8px">⭐ Mis favoritos</div>` + (favH.length ? `<div class="card list">${favH.join('')}</div>` : `<div class="card mut">Marca con ☆ tus playas, ríos o embalses y salen aquí.</div>`);
+  // Noticias (detallado)
+  if (det && D.not && D.not.length){ h += `<div class="h2" style="margin:16px 2px 8px">📰 Lo último</div>` + D.not.slice(0,5).map(x=>`<a class="nt" href="${esc(x.l)}"><div class="nm"><span class="src" style="background:${x.f.c}">${esc(x.f.n)}</span><b>${esc(x.t)}</b><div class="mut">${x.d?hace(x.d):''}</div></div>${x.img?`<img src="${esc(x.img)}" loading="lazy" onerror="this.remove()">`:''}</a>`).join(''); }
+  // Accesos
+  h += `<div class="h2" style="margin:16px 2px 8px">Accesos rápidos</div><div class="quick">${[['📡','Radar','radar'],['📻','Radio','radio'],['🏖️','Playas','playas'],['✈️','Vuelos','vuelos'],['🌀','Huracanes','huracanes'],['🌊','Ríos','rios']].map(q=>`<button onclick="go('${q[2]}')"><span>${q[0]}</span>${q[1]}</button>`).join('')}</div>`;
+  const el = document.getElementById('hoyx'); if (el) el.innerHTML = h;
+}
+function setHoyDis(x){ hoyDiseno=x; store.set('hoyDiseno',x); hoy(); }
+
+// ---------- Ajustes: avisos ----------
+function ajAvisos(){
+  const A = window.Android && Android.getPref ? Android : null;
+  const g = (k,d) => { if (!A) return d; const v = A.getPref(k); return v==='' ? d : v; };
+  const on = (k,d) => String(g(k,d))==='true';
+  const perm = !A || !A.notifPermitido || A.notifPermitido();
+  const sw = (k, d, t, sub) => `<div class="sitem" onclick="setAviso('${k}',${!on(k,d)})"><div class="nm" style="flex:1"><b>${t}</b>${sub?`<div class="mut">${sub}</div>`:''}</div><span class="sw ${on(k,d)?'on':''}"></span></div>`;
+  const min = parseFloat(g('n_sismos_min','3.5'));
+  openModal(subHead('Notificaciones')+`<div style="padding:14px">
+    ${perm?'':`<div class="card alert" style="border-left-color:var(--yel)"><b>Las notificaciones están apagadas</b><div class="mut">Permítelas para recibir los avisos.</div><button class="btn" onclick="Android.pedirNotif();setTimeout(ajAvisos,1500)">Permitir notificaciones</button></div>`}
+    <div class="mut" style="font-size:15px;margin:0 2px 14px">Mi Isla revisa cada 15 minutos, aunque la app esté cerrada.</div>
+    <div class="sgroup">${sw('n_sismos',true,'🔴 Temblores','Red Sísmica de Puerto Rico')}
+      <div class="sitem"><div class="nm" style="flex:1"><b>Magnitud mínima</b></div><div class="seg" style="margin:0;width:190px">${[3,3.5,4,4.5].map(m=>`<button class="${Math.abs(min-m)<.01?'on':''}" onclick="setAviso('n_sismos_min','${m}')">${m.toFixed(1)}</button>`).join('')}</div></div>
+      ${sw('n_alertas',true,'⚠️ Alertas del tiempo','Inundaciones, tronadas, calor, marejada, tsunami')}
+      ${sw('n_corrientes',false,'🏖️ Incluir corrientes marinas','Salen casi todos los días')}
+      ${sw('n_rios',true,'🌊 Ríos en inundación','Menor, moderada o mayor')}
+      ${sw('n_huracanes',true,'🌀 Huracanes y tormentas','Ciclones nuevos en el Atlántico')}
+      ${sw('n_loteria',false,'🎱 Números del Pega','Cuando salgan los del día y la noche')}</div>
+    <div class="foot">Android puede retrasar los chequeos si el teléfono está en ahorro de batería.</div></div>`);
+}
+function setAviso(k,v){ if (window.Android && Android.setPref){ Android.setPref(k,String(v)); if (v===true && Android.notifPermitido && !Android.notifPermitido()) Android.pedirNotif(); } ajAvisos(); }
 // ---------- MÁS ----------
 const SECCIONES = [
+ {k:'gasolina', i:'⛽', n:'Gasolina', d:'Precios de referencia del DACO por marca.', c:'#6d28d9'},
+ {k:'radio', i:'📻', n:'Radio', d:'Emisoras de Puerto Rico en vivo, con la pantalla apagada.', c:'#9a3412'},
+ {k:'luz', i:'💡', n:'Luz (LUMA)', d:'Clientes sin servicio por región.', c:'#a16207'},
+ {k:'feriados', i:'🎉', n:'Días feriados', d:'Calendario oficial y cuánto falta para el próximo.', c:'#be123c'},
  {k:'vuelos', i:'✈️', n:'Vuelos', d:'Aviones en vivo y aeropuertos de PR con Flightradar24.', c:'#b45309'},
  {k:'marquitos', i:'🌩️', n:'Marquitos Weather', d:'Pronósticos, mar, apagones y huracanes de marquitosweather.com.', c:'#0e7490'},
  {k:'emergencias', i:'🚨', n:'Emergencias', d:'Todos los teléfonos de emergencia de Puerto Rico.', c:'#991b1b'},
@@ -1162,7 +1414,7 @@ try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', apl
 
 // ---------- Traducción al inglés (se aplica sobre lo que se pinta) ----------
 const EN = {
- 'Tiempo':'Weather','Noticias':'News','Lotería':'Lottery','Gasolina':'Gas','Más':'More','Embalses':'Reservoirs','Ríos':'Rivers','Playas':'Beaches','Sismos':'Earthquakes','Radar':'Radar','Huracanes':'Hurricanes','Emergencias':'Emergencies','Vuelos':'Flights','Aeropuertos':'Airports','Llamar al 911':'Call 911',
+ 'Tiempo':'Weather','Hoy':'Today','Radio':'Radio','Días feriados':'Holidays','Notificaciones':'Notifications','Mis favoritos':'My favorites','Accesos rápidos':'Shortcuts','Noticias':'News','Lotería':'Lottery','Gasolina':'Gas','Más':'More','Embalses':'Reservoirs','Ríos':'Rivers','Playas':'Beaches','Sismos':'Earthquakes','Radar':'Radar','Huracanes':'Hurricanes','Emergencias':'Emergencies','Vuelos':'Flights','Aeropuertos':'Airports','Llamar al 911':'Call 911',
  'Configuración':'Settings','Mi pueblo':'My town','Unidades':'Units','Idioma':'Language','Apariencia':'Appearance','Mapas':'Maps','Animación del tiempo':'Weather animation','Acerca de':'About','Actualizar la app':'Update the app',
  'Buscar actualización':'Check for update','Como el teléfono':'Same as phone','Claro':'Light','Oscuro':'Dark','Animado':'Animated','Estático':'Static','GENERAL':'GENERAL','EL TIEMPO':'WEATHER','APLICACIÓN':'APP','TEMA':'THEME','ESTILO DEL MAPA':'MAP STYLE','ESTILO':'STYLE',
  'Próximas horas':'Next hours','7 días':'7 days','Hoy':'Today','Ahora':'Now','Cargando…':'Loading…','Reintentar':'Retry','Todos':'All','Todas':'All','Destacadas':'Featured','Lo último':'Latest',
@@ -1211,7 +1463,7 @@ function openAjustes(){
     <div class="slab">EL TIEMPO</div>
     <div class="sgroup">${fila('🌡️','#7f1d1d','Unidades',unidad==='F'?'°F y mph':'°C y km/h','ajUnidades()')}${fila('⛅','#78350f','Animación del tiempo',animado?'Animado':'Estático','ajAnim()')}</div>
     <div class="slab">APLICACIÓN</div>
-    <div class="sgroup">${fila('ℹ️','#334155','Acerca de','Fuentes de los datos','ajAcerca()')}</div>
+    <div class="sgroup">${fila('🔔','#9f1239','Notificaciones','Temblores, alertas, ríos, huracanes y Pega','ajAvisos()')}${fila('ℹ️','#334155','Acerca de','Fuentes de los datos','ajAcerca()')}</div>
     <div class="card" style="margin-top:12px"><div class="row"><div style="font-size:28px">🔄</div><div class="nm" style="flex:1"><b>Actualizar la app</b><div class="mut" id="upInfo">Versión instalada: ${esc(v)}</div></div></div>
       <div id="upBar" style="display:none;height:8px;background:var(--card2);border-radius:9px;margin-top:10px;overflow:hidden"><div id="upFill" style="height:100%;width:0;background:var(--blue)"></div></div>
       <button class="btn" id="upBtn" onclick="buscarUpd()">Buscar actualización</button></div>
@@ -1227,7 +1479,10 @@ function ajIdioma(){
 function setIdioma(x){ idioma=x; store.set('idioma',x); location.reload(); }
 function ajTema(){
   openModal(subHead('Apariencia')+`<div style="padding:14px"><div class="mut" style="font-size:15px;margin:0 2px 14px">Escoge si la app se ve clara u oscura, o si sigue a tu teléfono.</div><div class="slab">TEMA</div>
-  <div class="sgroup">${radio(tema==='sistema','Como el teléfono',"setTema('sistema')",'🌗')}${radio(tema==='claro','Claro',"setTema('claro')",'☀️')}${radio(tema==='oscuro','Oscuro',"setTema('oscuro')",'🌙')}</div></div>`);
+  <div class="sgroup">${radio(tema==='sistema','Como el teléfono',"setTema('sistema')",'🌗')}${radio(tema==='claro','Claro',"setTema('claro')",'☀️')}${radio(tema==='oscuro','Oscuro',"setTema('oscuro')",'🌙')}</div>
+  <div class="slab">DISEÑO DE HOY</div>
+  <div class="disenos"><div class="dis ${hoyDiseno==='compacto'?'on':''}" onclick="hoyDiseno='compacto';store.set('hoyDiseno','compacto');ajTema()"><div class="dprev"><i style="height:26px"></i><i class="h"></i><i class="h"></i><i class="h"></i><i class="h"></i></div><b>Compacto ${hoyDiseno==='compacto'?'✔':''}</b><div class="mut">Pa' darle un vistazo rápido: el tiempo, cómo está la isla y lo último.</div></div>
+  <div class="dis ${hoyDiseno==='detallado'?'on':''}" onclick="hoyDiseno='detallado';store.set('hoyDiseno','detallado');ajTema()"><div class="dprev"><i style="height:22px"></i><i style="height:22px"></i><i style="height:22px"></i></div><b>Detallado ${hoyDiseno==='detallado'?'✔':''}</b><div class="mut">Con todos los detalles: una tarjeta por sección y lo que esté en alerta.</div></div></div></div>`);
 }
 function setTema(x){ tema=x; store.set('tema',x); aplicaTema(); ajTema(); }
 function ajMapas(){
@@ -1247,7 +1502,7 @@ function setEstilo(k){ estiloMapa=k; store.set('estiloMapa',k); ajMapas(); if ([
 function ajUnidades(){
   openModal(subHead('Unidades')+`<div style="padding:14px"><div class="sgroup">${radio(unidad==='F','°F, mph y pulgadas',"setU('F')")}${radio(unidad==='C','°C, km/h y milímetros',"setU('C')")}</div></div>`);
 }
-function setU(u){ unidad=u; store.set('unidad',u); ajUnidades(); if(tab==='tiempo') tiempo(); }
+function setU(u){ unidad=u; store.set('unidad',u); syncAndroid(); ajUnidades(); if(tab==='tiempo') tiempo(); if(tab==='hoy') hoy(); }
 function ajAnim(){
   const ic = ['☀️','🌤️','⛅','☁️','🌫️','🌦️','🌧️','⛈️','🌩️','🌙','🌜','🌈'];
   openModal(subHead('Animación del tiempo')+`<div style="padding:14px"><div class="mut" style="font-size:15px;margin:0 2px 14px">Cómo se mueven los íconos del tiempo en la app.</div>
@@ -1283,7 +1538,7 @@ function elegirPueblo(){
   ${PUEBLOS.map(p=>`<div class="pueblo ${p[0]===pueblo?'on':''}" onclick="setPueblo('${p[0]}')">${p[0]}</div>`).join('')}`);
   const on = document.querySelector('.pueblo.on'); if (on) on.scrollIntoView({block:'center'});
 }
-function setPueblo(n){ pueblo=n; store.set('pueblo',n); closeModal(); go('tiempo'); }
+function setPueblo(n){ pueblo=n; store.set('pueblo',n); syncAndroid(); closeModal(); go(tab==='hoy'?'hoy':'tiempo'); }
 
 // ---------- Actualizar (desde Releases de GitHub) ----------
 const REPO = 'baskettv23/Mi-Isla';
@@ -1327,17 +1582,17 @@ function pintaTitulo(t){
   document.getElementById('hlogo').style.display = x?'none':'';
   document.getElementById('htit').innerHTML = x ? `${x.i} ${x.n}` : 'Mi <b>Isla</b>';
 }
-const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes, emergencias, marquitos, vuelos};
-const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes','emergencias','marquitos','vuelos'];
+const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes, emergencias, marquitos, vuelos, hoy, radio: radioVista, luz, feriados};
+const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes','emergencias','marquitos','vuelos','gasolina','radio','luz','feriados'];
 function go(t){ paraRadar(); tab=t; const nt = EN_MAS.includes(t)?'mas':t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt)); pintaTitulo(t); window.scrollTo(0,0); VISTAS[t](); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 window.appBack = ()=>{
   const m=document.getElementById('modal'); if (m.classList.contains('open')){ closeModal(); return true; }
   if (EN_MAS.includes(tab)){ go('mas'); return true; }
-  if (tab!=='tiempo'){ go('tiempo'); return true; } return false;
+  if (tab!=='hoy'){ go('hoy'); return true; } return false;
 };
-aplicaTema(); activaTraduccion();
-go('tiempo');
+aplicaTema(); activaTraduccion(); syncAndroid();
+go((location.hash||'').slice(1) && VISTAS[(location.hash||'').slice(1)] ? location.hash.slice(1) : 'hoy');
 </script>
 </body>
 </html>

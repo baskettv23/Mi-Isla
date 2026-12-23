@@ -58,7 +58,8 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl("file:///android_asset/www/index.html");
+        else web.loadUrl("file:///android_asset/www/index.html" + tabDe(getIntent()));
+        try { Avisos.canal(this); Avisos.programar(this); } catch (Exception ignored) { }
     }
 
     /** La página pide datos por aquí: se bajan desde Java, así no hay bloqueos de CORS. */
@@ -96,6 +97,44 @@ public class MainActivity extends Activity {
         public String versionName() { return BuildConfig.VERSION_NAME; }
 
         @JavascriptInterface
+        public void setPref(String k, String v) {
+            android.content.SharedPreferences.Editor e = Avisos.prefs(MainActivity.this).edit();
+            if ("true".equals(v) || "false".equals(v)) e.putBoolean(k, Boolean.parseBoolean(v));
+            else if (k.endsWith("_min")) { try { e.putFloat(k, Float.parseFloat(v)); } catch (Exception ex) { } }
+            else e.putString(k, v);
+            e.apply();
+            if (k.startsWith("w_") || k.startsWith("pueblo")) MiIslaWidget.actualizar(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String getPref(String k) {
+            Object o = Avisos.prefs(MainActivity.this).getAll().get(k);
+            return o == null ? "" : String.valueOf(o);
+        }
+
+        @JavascriptInterface
+        public boolean notifPermitido() {
+            return Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void pedirNotif() {
+            if (Build.VERSION.SDK_INT >= 33) runOnUiThread(() -> requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 5));
+        }
+
+        @JavascriptInterface
+        public void radioPlay(String url, String nombre) {
+            Intent i = new Intent(MainActivity.this, RadioService.class).putExtra("url", url).putExtra("nombre", nombre);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+        }
+
+        @JavascriptInterface
+        public void radioStop() { startService(new Intent(MainActivity.this, RadioService.class).setAction("parar")); }
+
+        @JavascriptInterface
+        public String radioEstado() { return RadioService.estado + "|" + RadioService.nombre + "|" + RadioService.url; }
+
+        @JavascriptInterface
         public void openWeb(String url) {
             runOnUiThread(() -> startActivity(new Intent(MainActivity.this, WebActivity.class).putExtra("url", url)));
         }
@@ -122,6 +161,18 @@ public class MainActivity extends Activity {
 
     private void sendUpdate(int p) {
         runOnUiThread(() -> web.evaluateJavascript("window.onUpdate && window.onUpdate(" + p + ")", null));
+    }
+
+    private String tabDe(Intent i) {
+        String t = i != null ? i.getStringExtra("tab") : null;
+        return t != null && t.matches("[a-z]+") ? "#" + t : "";
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String t = tabDe(i);
+        if (!t.isEmpty()) web.evaluateJavascript("window.go && go('" + t.substring(1) + "')", null);
     }
 
     @Override
