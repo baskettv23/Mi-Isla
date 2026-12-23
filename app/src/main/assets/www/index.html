@@ -1101,8 +1101,22 @@ async function marquitos(){
   document.getElementById('mqp').innerHTML = posts.length ? `<div class="card list">${posts.map(x=>`<div class="it" onclick="abreWeb('${esc(x.l).replace(/'/g,"\\'")}')"><div style="font-size:24px">${/apag|luma|genera/i.test(x.t)?'💡':/hurac|tormenta|tropical/i.test(x.t)?'🌀':'🌤️'}</div><div class="nm"><b style="white-space:normal">${esc(txt(x.t))}</b><div class="mut">${x.d?cuandoEs(x.d):''}</div></div><span class="chev2">›</span></div>`).join('')}</div>`
     : `<div class="card mut">No se pudieron cargar las publicaciones. Toca "Abrir Marquitos Weather" para ver el sitio.</div>`;
 }
+// ---------- VUELOS (Flightradar24, dentro de la app) ----------
+const FR = 'https://www.flightradar24.com';
+const AEROS = [
+ ['SJU','Luis Muñoz Marín','Carolina',18.439,-66.002],['BQN','Rafael Hernández','Aguadilla',18.495,-67.129],['PSE','Mercedita','Ponce',18.008,-66.563],
+ ['SIG','Isla Grande (Fernando Luis Ribas Dominicci)','San Juan',18.457,-66.098],['VQS','Antonio Rivera Rodríguez','Vieques',18.135,-65.494],['CPX','Benjamín Rivera Noriega','Culebra',18.313,-65.304]
+];
+function vuelos(){
+  $main.innerHTML = `<div class="mqhero" style="background:linear-gradient(135deg,#1e293b,#b45309)"><div style="font-size:44px">✈️</div><div style="flex:1"><b>Vuelos en vivo</b><div>Todos los aviones sobre Puerto Rico y el Caribe con Flightradar24.</div></div></div>
+  <button class="btn" style="margin:0 0 6px" onclick="abreWeb(FR+'/18.30,-66.30/8')">🛰️ Ver el mapa sobre Puerto Rico</button>
+  <div class="h2" style="margin:16px 2px 8px">Aeropuertos</div>
+  <div class="card list">${AEROS.map(a=>`<div class="it" onclick="abreWeb(FR+'/data/airports/${a[0].toLowerCase()}')"><span class="pill" style="background:#b45309;color:#fff;font-size:15px;min-width:52px;text-align:center">${a[0]}</span><div class="nm"><b style="white-space:normal">${esc(a[1])}</b><div class="mut">${esc(a[2])} · llegadas y salidas</div></div><span class="chev2" onclick="event.stopPropagation();abreWeb(FR+'/${a[3]},${a[4]}/12')">🗺️</span></div>`).join('')}</div>
+  <div class="foot">Toca un aeropuerto para ver sus llegadas y salidas, o 🗺️ para ver el mapa encima.<br>Flightradar24 se abre dentro de Mi Isla; usa la flecha de atrás para volver.</div>`;
+}
 // ---------- MÁS ----------
 const SECCIONES = [
+ {k:'vuelos', i:'✈️', n:'Vuelos', d:'Aviones en vivo y aeropuertos de PR con Flightradar24.', c:'#b45309'},
  {k:'marquitos', i:'🌩️', n:'Marquitos Weather', d:'Pronósticos, mar, apagones y huracanes de marquitosweather.com.', c:'#0e7490'},
  {k:'emergencias', i:'🚨', n:'Emergencias', d:'Todos los teléfonos de emergencia de Puerto Rico.', c:'#991b1b'},
  {k:'radar', i:'📡', n:'Radar', d:'La lluvia en vivo sobre Puerto Rico.', c:'#065f46'},
@@ -1148,7 +1162,7 @@ try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', apl
 
 // ---------- Traducción al inglés (se aplica sobre lo que se pinta) ----------
 const EN = {
- 'Tiempo':'Weather','Noticias':'News','Lotería':'Lottery','Gasolina':'Gas','Más':'More','Embalses':'Reservoirs','Ríos':'Rivers','Playas':'Beaches','Sismos':'Earthquakes','Radar':'Radar','Huracanes':'Hurricanes','Emergencias':'Emergencies','Llamar al 911':'Call 911',
+ 'Tiempo':'Weather','Noticias':'News','Lotería':'Lottery','Gasolina':'Gas','Más':'More','Embalses':'Reservoirs','Ríos':'Rivers','Playas':'Beaches','Sismos':'Earthquakes','Radar':'Radar','Huracanes':'Hurricanes','Emergencias':'Emergencies','Vuelos':'Flights','Aeropuertos':'Airports','Llamar al 911':'Call 911',
  'Configuración':'Settings','Mi pueblo':'My town','Unidades':'Units','Idioma':'Language','Apariencia':'Appearance','Mapas':'Maps','Animación del tiempo':'Weather animation','Acerca de':'About','Actualizar la app':'Update the app',
  'Buscar actualización':'Check for update','Como el teléfono':'Same as phone','Claro':'Light','Oscuro':'Dark','Animado':'Animated','Estático':'Static','GENERAL':'GENERAL','EL TIEMPO':'WEATHER','APLICACIÓN':'APP','TEMA':'THEME','ESTILO DEL MAPA':'MAP STYLE','ESTILO':'STYLE',
  'Próximas horas':'Next hours','7 días':'7 days','Hoy':'Today','Ahora':'Now','Cargando…':'Loading…','Reintentar':'Retry','Todos':'All','Todas':'All','Destacadas':'Featured','Lo último':'Latest',
@@ -1313,8 +1327,8 @@ function pintaTitulo(t){
   document.getElementById('hlogo').style.display = x?'none':'';
   document.getElementById('htit').innerHTML = x ? `${x.i} ${x.n}` : 'Mi <b>Isla</b>';
 }
-const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes, emergencias, marquitos};
-const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes','emergencias','marquitos'];
+const VISTAS = {tiempo, embalses, rios, sismos, gasolina, loteria, noticias, playas, mas, radar, huracanes, emergencias, marquitos, vuelos};
+const EN_MAS = ['embalses','rios','playas','sismos','radar','huracanes','emergencias','marquitos','vuelos'];
 function go(t){ paraRadar(); tab=t; const nt = EN_MAS.includes(t)?'mas':t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===nt)); pintaTitulo(t); window.scrollTo(0,0); VISTAS[t](); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 window.appBack = ()=>{
